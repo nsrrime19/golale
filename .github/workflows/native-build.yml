@@ -12,6 +12,8 @@ on:
         type: choice
         options: [both, windows, android]
         default: both
+env:
+  CARGO_TERM_COLOR: never
 permissions:
   contents: read
 concurrency:
@@ -29,6 +31,10 @@ jobs:
           node-version: "22"
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          cache-on-failure: true
       - run: npm ci
       - run: npm run native:doctor -- --windows
       - run: npm test
@@ -61,6 +67,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          cache-on-failure: true
       - run: npm ci
       - run: npm run native:doctor -- --android
       - run: npm test
