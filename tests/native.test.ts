@@ -66,6 +66,8 @@ test("native configuration has stable identity, restrictive CSP and no remote ca
   assert.ok(config.app.security.csp.includes("default-src 'self'"));
   assert.ok(!config.app.security.csp.includes("unsafe-eval"));
   assert.equal(capability.remote, undefined);
+  assert.ok(capability.permissions.includes("dialog:allow-message"));
+  assert.ok(!capability.permissions.includes("dialog:allow-confirm"));
   assert.deepEqual(config.bundle.targets, ["nsis"]);
   assert.equal(config.bundle.windows.nsis.installMode, "currentUser");
 });
