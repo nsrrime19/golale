@@ -1,6 +1,6 @@
 [package]
 name = "golale"
-version = "0.2.6"
+version = "0.2.7"
 description = "Golale academy management"
 authors = ["Golale"]
 edition = "2024"
@@ -21,3 +21,6 @@ tauri-plugin-sql = { version = "2", features = ["sqlite"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-notification = "2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-biometric = "2"

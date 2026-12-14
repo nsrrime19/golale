@@ -1,0 +1,7 @@
+{
+  "identifier": "android-biometric",
+  "description": "Android local device authentication only; no biometric data is exposed to the UI.",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": ["biometric:default"]
+}

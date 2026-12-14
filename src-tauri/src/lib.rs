@@ -7,7 +7,11 @@ pub fn run() {
         kind: tauri_plugin_sql::MigrationKind::Up,
     }];
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_biometric::init());
+
+    builder
         .plugin(tauri_plugin_sql::Builder::default()
             .add_migrations("sqlite:golale.db", migrations)
             .build())

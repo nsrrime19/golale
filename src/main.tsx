@@ -1,3 +1,4 @@
+import { BiometricGate, BiometricSettings } from "./BiometricLock";
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -1451,6 +1452,7 @@ function App({
           <div className="cloud-settings" hidden={page !== "settings"}>
             <CloudPanel sync={cloudSync} />
           </div>
+          {page === "settings" && <BiometricSettings />}
           <NotificationSettings data={data} visible={page === "settings"} />
           {page === "settings" && (
             <div className="settings-grid">
@@ -2073,7 +2075,9 @@ async function start() {
     if (!stored) await repository.save(data);
     root.render(
       <React.StrictMode>
-        <App initialData={data} repository={repository} />
+        <BiometricGate>
+          <App initialData={data} repository={repository} />
+        </BiometricGate>
       </React.StrictMode>,
     );
   } catch {
