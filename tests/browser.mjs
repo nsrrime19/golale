@@ -24,7 +24,10 @@ for (const [label, target] of [
   await page.getByRole("heading", { name: target, exact: true }).waitFor();
   await page.getByRole("button", { name: "نمای امن", exact: true }).click();
 }
-await page.getByRole("button", { name: "هنرجویان", exact: true }).click();
+await page
+  .locator(".sidebar nav button")
+  .filter({ hasText: "هنرجویان" })
+  .click();
 await page.getByRole("button", { name: "افزودن هنرجو", exact: true }).click();
 await page.locator('[name="name"]').fill("هنرجوی آزمایشی");
 await page.locator('[name="nationalId"]').fill("1234567890");
@@ -55,17 +58,26 @@ await chooseDate("due", "2026-12-15");
 await page.getByRole("button", { name: "ثبت و ذخیره" }).click();
 await page.getByText("هنرجوی آزمایشی", { exact: true }).waitFor();
 await page.reload();
-await page.getByRole("button", { name: "هنرجویان", exact: true }).click();
+await page
+  .locator(".sidebar nav button")
+  .filter({ hasText: "هنرجویان" })
+  .click();
 await page.getByText("هنرجوی آزمایشی", { exact: true }).click();
 await page.getByRole("button", { name: "ثبت پرداخت جدید" }).click();
 await page.locator('[name="amount"]').fill("1000000");
 await page.getByRole("button", { name: "ثبت و ذخیره" }).click();
-await page.getByRole("button", { name: "امور مالی", exact: true }).click();
+await page
+  .locator(".sidebar nav button")
+  .filter({ hasText: "امور مالی" })
+  .click();
 const downloadEvent = page.waitForEvent("download");
 await page.getByRole("button", { name: "خروجی اکسل", exact: true }).click();
 const file = await downloadEvent;
 await file.saveAs("/tmp/golale-test.xlsx");
-await page.getByRole("button", { name: "حضور و غیاب", exact: true }).click();
+await page
+  .locator(".sidebar nav button")
+  .filter({ hasText: "حضور و غیاب" })
+  .click();
 await page.locator(".attendance-controls select").selectOption("cl1");
 for (const row of await page.locator("tbody tr").all())
   await row.getByRole("button", { name: "حاضر", exact: true }).click();
@@ -73,7 +85,10 @@ await page.getByRole("button", { name: "ذخیره حضور و غیاب" }).clic
 await page
   .getByText("حضور و غیاب این جلسه ذخیره شد", { exact: true })
   .waitFor();
-await page.getByRole("button", { name: "استادها", exact: true }).click();
+await page
+  .locator(".sidebar nav button")
+  .filter({ hasText: "استادها" })
+  .click();
 await page
   .getByRole("button", { name: "مشاهده پرونده و دوره‌های استاد", exact: true })
   .first()
@@ -81,7 +96,8 @@ await page
 await page.getByRole("heading", { name: "دوره‌ها و پیشرفت جلسات" }).waitFor();
 await page.getByRole("button", { name: "بستن پنجره" }).click();
 await page
-  .getByRole("button", { name: "کلاس‌ها و برنامه‌ها", exact: true })
+  .locator(".sidebar nav button")
+  .filter({ hasText: "کلاس‌ها و برنامه‌ها" })
   .click();
 await page.getByRole("button", { name: "کلاس جدید", exact: true }).click();
 await page.locator('[name="name"]').fill("کلاس سه‌روزه آزمایشی");
@@ -95,7 +111,10 @@ await chooseDate("start", "2026-12-15");
 await page.locator('[name="sessions"]').fill("20");
 await page.getByRole("button", { name: "ثبت و ذخیره" }).click();
 await page.getByRole("heading", { name: "کلاس سه‌روزه آزمایشی" }).waitFor();
-await page.getByRole("button", { name: "نمای کلی", exact: true }).click();
+await page
+  .locator(".sidebar nav button")
+  .filter({ hasText: "نمای کلی" })
+  .click();
 await page.setViewportSize({ width: 390, height: 844 });
 await page.screenshot({ path: "/tmp/golale-mobile.png", fullPage: true });
 if (
@@ -106,7 +125,8 @@ if (
   throw Error("Mobile horizontal overflow");
 await page.getByRole("button", { name: "باز کردن منو" }).click();
 await page
-  .getByRole("button", { name: "رشته‌ها و دوره‌ها", exact: true })
+  .locator(".sidebar nav button")
+  .filter({ hasText: "رشته‌ها و دوره‌ها" })
   .click();
 await page.getByRole("button", { name: "رشته جدید", exact: true }).click();
 await page.locator('[name="name"]').fill("رشته تست");
