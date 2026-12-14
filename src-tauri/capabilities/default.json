@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Local app only: SQLite, user-selected backup and Excel files. No remote webview access.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "sql:default",
+    "sql:allow-execute",
+    "dialog:allow-save",
+    "dialog:allow-open",
+    "dialog:allow-confirm",
+    "fs:allow-write-file",
+    "fs:allow-read-text-file"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "golale-academy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "test": "tsx --test tests/*.test.ts",
+    "preview": "vite preview --host 0.0.0.0",
+    "test:browser": "node tests/browser.mjs",
+    "format": "prettier --write src tests vite.config.ts",
+    "tauri": "tauri",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build --bundles nsis",
+    "android:init": "tauri android init",
+    "android:dev": "tauri android dev",
+    "android:build": "tauri android build --apk",
+    "native:doctor": "node scripts/native-doctor.mjs"
+  },
+  "dependencies": {
+    "@fontsource/vazirmatn": "^5.2.8",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
+    "@tauri-apps/plugin-sql": "^2.7.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "write-excel-file": "^4.1.13"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.16",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.5"
+  },
+  "overrides": {
+    "minimatch": "^11.0.13"
+  }
+}

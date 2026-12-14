@@ -1,0 +1,77 @@
+name: Build native test installers
+# Native changes only; ordinary UI edits do not start native builds.
+on:
+  push:
+    paths:
+      - "src-tauri/**"
+      - ".github/workflows/native-build.yml"
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build
+        type: choice
+        options: [both, windows, android]
+        default: both
+permissions:
+  contents: read
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  windows:
+    if: github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == 'windows'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: npm run native:doctor -- --windows
+      - run: npm test
+      - name: Build unsigned per-user Windows installer
+        run: npm run desktop:build -- --ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golale-windows-unsigned-${{ github.run_number }}
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 7
+  android:
+    if: github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == 'android'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install pinned Android SDK and NDK
+        run: |
+          sdkmanager 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018'
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - run: npm ci
+      - run: npm run native:doctor -- --android
+      - run: npm test
+      - name: Generate Android host project
+        run: npm run android:init -- --ci --skip-targets-install
+      - name: Build ARM64 debug APK (internal testing, not production)
+        run: npm run android:build -- --debug --target aarch64 --ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golale-android-arm64-debug-${{ github.run_number }}
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,402 @@
+/* Matte botanical palette. Keep the canvas, cards and navigation visibly distinct. */
+:root {
+  --canvas: #dce5df;
+  --paper: #f3f1e8;
+  --paper-raised: #f8f5ed;
+  --paper-inset: #e7eade;
+  --ink: #263e36;
+  --ink-muted: #52675a;
+  --line: #cbd4c7;
+  --accent: #38634f;
+  --nav: #233f36;
+  color: var(--ink);
+  background: var(--canvas);
+  --border: var(--line);
+  --muted: var(--ink-muted);
+}
+body,
+.app-shell,
+.main-wrap {
+  background: var(--canvas);
+}
+.sidebar {
+  background: var(--nav);
+  border-left: 1px solid #35564a;
+  color: #edf0df;
+}
+.brand {
+  color: #f1eddb;
+}
+.brand-mark {
+  background: #42604b;
+  color: #e3c997;
+  box-shadow: 0 0 0 1px #6e82644d;
+}
+.brand small,
+.nav-label {
+  color: #bfcebc;
+}
+.workspace {
+  background: #2d4b40;
+  border-color: #4c6654;
+}
+.workspace b {
+  color: #f2efdd;
+}
+.workspace small,
+.workspace > svg {
+  color: #c1ccba;
+}
+.workspace-icon {
+  background: #3d5e4b;
+  color: #e2d2aa;
+}
+.sidebar nav button {
+  color: #d2dccb;
+}
+.sidebar nav button svg {
+  color: #b5c8b0;
+}
+.sidebar nav button:hover {
+  background: #315245;
+}
+.sidebar nav button.active {
+  background: #dedfc2;
+  color: #263f30;
+  box-shadow: 0 3px 10px #132c2314;
+}
+.sidebar nav button.active svg {
+  color: #385d3d;
+}
+.sidebar nav em {
+  background: #3a5949;
+  color: #e0e6d0;
+}
+.active-dot {
+  background: #52734b;
+}
+.local-card {
+  background: #2d4b3e;
+  border: 1px solid #46634f;
+}
+.local-card b {
+  color: #e2e8d2;
+}
+.local-card p {
+  color: #bdcbb5;
+}
+.local-card > svg {
+  color: #a9c397;
+}
+.local-dot {
+  background: #aec891;
+}
+.settings-nav {
+  color: #d1dcc8;
+}
+.settings-nav:hover {
+  background: #315245;
+  border-radius: 8px;
+}
+.settings-nav.selected {
+  background: #dedfc2;
+  color: #294432;
+}
+.user {
+  border-color: #48604f;
+}
+.user b {
+  color: #e9ead7;
+}
+.user small,
+.user > svg {
+  color: #b8c9ad;
+}
+.user-avatar {
+  border-color: #4b6651;
+  background: #d6c9a7;
+  color: #40513c;
+}
+.topbar {
+  background: #e9eddf;
+  border-color: #c4d0be;
+}
+.topbar .breadcrumb,
+.top-date {
+  color: #576d5b;
+}
+.breadcrumb b {
+  color: #344f3b;
+}
+.breadcrumb svg,
+.notification {
+  color: #597151;
+}
+.divider {
+  background: #c5d1be;
+}
+.mini-avatar {
+  background: #d8d4b9;
+  border-color: #f4f1df;
+  color: #526043;
+}
+.panel,
+.stat,
+.quick-actions {
+  background: var(--paper);
+  border-color: var(--line);
+  box-shadow: 0 3px 12px #2f49340a;
+}
+.stat {
+  border-top: 3px solid #9eb49b;
+}
+.stat:nth-child(2) {
+  border-top-color: #9aafb7;
+}
+.stat:nth-child(3) {
+  border-top-color: #b1a2b8;
+}
+.stat:nth-child(4) {
+  border-top-color: #bcaa80;
+}
+.stat-note {
+  border-color: #dce0d0;
+}
+.page-heading h1,
+.stat > strong {
+  color: #2b4635;
+}
+.greeting-flower {
+  color: #88754c;
+}
+.page-heading p,
+.eyebrow,
+.panel-head p,
+.stat-note,
+.stat-head > span:first-child,
+.schedule-item p,
+.schedule-meta,
+.muted,
+.field,
+.person small,
+.price-row > span,
+.course-card > p,
+.teacher-card > p,
+.class-card > p,
+.profile-info {
+  color: var(--ink-muted);
+}
+.panel-head h2 {
+  color: #314b38;
+}
+th {
+  background: #e5e9da;
+  color: #516447;
+  border-color: #d3dcc9;
+}
+td {
+  color: #425b42;
+  border-color: #e0e3d6;
+}
+tbody tr:hover {
+  background: #e9ecdd;
+}
+.person b {
+  color: #354e38;
+}
+.schedule-item,
+.panel-link,
+.price-row,
+.modal-header,
+.modal-actions {
+  border-color: #d9dfcf;
+}
+.panel-link {
+  background: #edf0e3;
+  color: #46663e;
+}
+.daily-checklist > button {
+  border-color: #d9dfcf;
+}
+.daily-checklist > button:hover {
+  background: #e8ecde;
+  border-radius: 8px;
+}
+.daily-checklist b {
+  color: #3b553b;
+}
+.daily-checklist small {
+  color: #596d50;
+}
+.overview-privacy {
+  background: #dfe7d2;
+  color: #45603d;
+  border: 1px solid #c9d6b9;
+}
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #f7f5e9;
+}
+.primary:hover {
+  background: #2b513f;
+}
+.secondary {
+  background: #eaeddf;
+  border-color: #c6d1ba;
+  color: #445e3c;
+}
+.secondary svg {
+  color: #58734b;
+}
+.safe-overview-btn {
+  background: #dce5cf;
+  border-color: #b9caaa;
+  color: #3f5b35;
+}
+.icon-btn {
+  color: #62765a;
+}
+.icon-btn:hover {
+  background: #dfe7d5;
+}
+.count-pill,
+.pill {
+  background: #e0e6d3;
+  border-color: #ced9c2;
+  color: #506846;
+}
+.search-box {
+  background: #eeefe3;
+  border-color: #c9d5bd;
+  color: #5d7350;
+}
+.search-box input {
+  color: #354e36;
+}
+.field input,
+.field select,
+.date-filters input {
+  background: #faf7ef;
+  border-color: #bdcdb2;
+  color: #304b32;
+}
+.field input:focus,
+.field select:focus {
+  border-color: #547949;
+  box-shadow: 0 0 0 3px #54794918;
+}
+input::placeholder {
+  color: #74816b;
+  opacity: 1;
+}
+.modal,
+.notification-pop {
+  background: var(--paper-raised);
+  border: 1px solid #c8d3bd;
+}
+.modal-backdrop {
+  background: #182f2878;
+}
+.class-detail,
+.form-note,
+.session-history button,
+.period-total {
+  background: #e5ead9;
+  color: #4f6745;
+}
+.add-card {
+  background: #e4eadc;
+  border-color: #94ac88;
+  color: #4d6e43;
+}
+.balance-strip {
+  background: #e0e9d3;
+}
+.attendance-options button {
+  background: #e8ecdd;
+  border-color: #cfd9c2;
+}
+.attendance-options .chosen {
+  background: #cfdcbe;
+  color: #354f2d;
+  border-color: #8ba577;
+}
+.green,
+.success {
+  background: #dce7cf;
+  color: #426238;
+}
+.blue,
+.neutral {
+  background: #dce5e7;
+  color: #456171;
+}
+.purple {
+  background: #e7dfe9;
+  color: #6b557b;
+}
+.orange,
+.peach,
+.warning {
+  background: #ede0c5;
+  color: #7b5c29;
+}
+.pink,
+.rose {
+  background: #ecdedc;
+  color: #825953;
+}
+.demo-banner {
+  background: #e9dfc6;
+  border-color: #d8c9a4;
+  color: #6f5b36;
+}
+.demo-banner button {
+  color: #6b552c;
+}
+.demo-banner i {
+  background: #8a713f;
+}
+footer,
+.stat > strong small {
+  color: #566e51;
+}
+footer i {
+  background: #819578;
+}
+.empty {
+  color: #627758;
+}
+@media print {
+  :root,
+  body,
+  .modal {
+    background: #fff;
+    color: #17251b;
+  }
+}
+.boot-screen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px;
+  text-align: center;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.boot-screen p {
+  max-width: 520px;
+  line-height: 2;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+body {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

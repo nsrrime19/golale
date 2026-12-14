@@ -1,0 +1,7 @@
+-- Initial native storage: validated versioned snapshot, atomically replaced.
+-- Domain tables and synchronization are a later migration, not implemented here.
+CREATE TABLE IF NOT EXISTS app_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    payload TEXT NOT NULL CHECK (json_valid(payload)),
+    updated_at TEXT NOT NULL
+);
