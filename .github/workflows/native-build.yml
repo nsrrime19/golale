@@ -86,7 +86,7 @@ jobs:
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android
+          targets: aarch64-linux-android, armv7-linux-androideabi
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
@@ -96,11 +96,15 @@ jobs:
       - run: npm test
       - name: Generate Android host project
         run: node scripts/run-logged.mjs npm run android:init -- --ci --skip-targets-install
-      - name: Build ARM64 debug APK (internal testing, not production)
-        run: node scripts/run-logged.mjs npm run android:build -- --debug --target aarch64 --ci
+      - name: Build universal ARM32 + ARM64 debug APK (internal testing)
+        run: node scripts/run-logged.mjs npm run android:build -- --debug --target aarch64 armv7 --ci
+      - name: Verify APK architectures and inspect install requirements
+        run: |
+          python3 scripts/check-android-apk.py
+          find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -exec "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging {} \;
       - uses: actions/upload-artifact@v4
         with:
-          name: golale-android-arm64-debug-${{ github.run_number }}
+          name: golale-android-universal-debug-${{ github.run_number }}
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 7

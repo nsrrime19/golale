@@ -46,10 +46,12 @@ if (android) {
     encoding: "utf8",
     timeout: 15000,
   });
-  const ok =
-    targets.status === 0 && targets.stdout.includes("aarch64-linux-android");
-  console.log(`${ok ? "OK" : "MISSING"} Rust target aarch64-linux-android`);
-  if (!ok) missing++;
+  for (const target of ["aarch64-linux-android", "armv7-linux-androideabi"]) {
+    const ok =
+      targets.status === 0 && targets.stdout.split(/\s+/).includes(target);
+    console.log(`${ok ? "OK" : "MISSING"} Rust target ${target}`);
+    if (!ok) missing++;
+  }
 }
 if (windows && process.platform !== "win32") {
   console.log(

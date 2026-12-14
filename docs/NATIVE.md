@@ -33,15 +33,15 @@ npm run desktop:build -- --ci
 
 ## ساخت اندروید
 
-Node.js 22، Rust stable، JDK 21، Android SDK با platform 36 و build-tools 36.0.0، NDK 27.2.12479018 و target Rust `aarch64-linux-android` لازم است. `JAVA_HOME`، `ANDROID_HOME` و `NDK_HOME` باید درست باشند.
+Node.js 22، Rust stable، JDK 21، Android SDK با platform 36 و build-tools 36.0.0، NDK 27.2.12479018 و targetهای Rust `aarch64-linux-android` و `armv7-linux-androideabi` لازم است. `JAVA_HOME`، `ANDROID_HOME` و `NDK_HOME` باید درست باشند.
 
 ```sh
 npm ci
 npm run android:init -- --ci
-npm run android:build -- --debug --target aarch64 --ci
+npm run android:build -- --debug --target aarch64 armv7 --ci
 ```
 
-خروجی: `src-tauri/gen/android/app/build/outputs/apk/`. خروجی فعلی ARM64 و debug با شناسه دارای پسوند `.debug` است؛ برای موبایل‌های ۳۲ بیتی یا شبیه‌ساز x86 ساخته نشده. این APK برای انتشار عمومی نیست. کلید debug در runner موقت ممکن است بین ساخت‌ها عوض شود؛ نصب نسخه جدید ممکن است نیاز به حذف قبلی داشته باشد که داده را از بین می‌برد. پیش از هر آزمایش پشتیبان بگیرید و از اطلاعات واقعی استفاده نکنید. پیش از انتشار باید کلید release پایدار و نسخه‌گذاری ارتقا تنظیم شود؛ هیچ keystore یا رمز امضا نباید وارد Git شود.
+خروجی: `src-tauri/gen/android/app/build/outputs/apk/`. از نسخهٔ ۰.۲.۵ گردش‌کار یک APK مشترک ARM32 + ARM64 و debug با شناسه دارای پسوند `.debug` می‌سازد و وجود کتابخانهٔ برنامه در هر دو معماری را کنترل می‌کند؛ این خروجی برای شبیه‌ساز x86 نیست. موفقیت ساخت به‌معنای تأیید نصب روی Galaxy A13 نیست؛ خطای دقیق نصب همچنان باید بررسی شود. این APK برای انتشار عمومی نیست. کلید debug در runner موقت ممکن است بین ساخت‌ها عوض شود؛ نصب نسخه جدید ممکن است نیاز به حذف قبلی داشته باشد که داده را از بین می‌برد. پیش از هر آزمایش پشتیبان بگیرید و از اطلاعات واقعی استفاده نکنید. پیش از انتشار باید کلید release پایدار و نسخه‌گذاری ارتقا تنظیم شود؛ هیچ keystore یا رمز امضا نباید وارد Git شود.
 
 ## ساخت در GitHub Actions
 
