@@ -400,3 +400,71 @@ body {
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+.weekday-picker {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper-inset);
+}
+.weekday-picker legend {
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--ink);
+}
+.weekday-picker p {
+  font-size: 10px;
+  line-height: 2;
+  color: var(--ink-muted);
+  margin-bottom: 12px;
+}
+.weekday-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.weekday-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid #bdcbb4;
+  border-radius: 7px;
+  color: #50644a;
+  background: var(--paper-raised);
+  cursor: pointer;
+  font-size: 11px;
+  min-height: 44px;
+}
+.weekday-options label:has(input:checked) {
+  background: #d2dfc6;
+  border-color: #769968;
+  color: #304e29;
+  box-shadow: inset 0 0 0 1px #769968;
+}
+.weekday-options input {
+  width: 16px;
+  height: 16px;
+  accent-color: #38634f;
+  margin: 0;
+}
+.weekday-options label:focus-within {
+  outline: 2px solid #547949;
+  outline-offset: 3px;
+}
+.class-detail {
+  gap: 14px;
+  align-items: flex-start;
+}
+.class-days-summary {
+  white-space: normal;
+  line-height: 1.9;
+}
+.class-detail > span[dir="ltr"] {
+  white-space: nowrap;
+}
+.class-edit-btn {
+  margin: 0 0 14px;
+}

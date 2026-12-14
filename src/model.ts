@@ -30,7 +30,7 @@ export type Classroom = {
   name: string;
   courseId: string;
   teacherId: string;
-  day: string;
+  days: string[];
   time: string;
   end: string;
   start: string;
@@ -53,7 +53,7 @@ export type Session = {
   marks: Record<string, string>;
 };
 export type Data = {
-  version: 1;
+  version: 2;
   students: Student[];
   courses: Course[];
   teachers: Teacher[];
@@ -76,7 +76,7 @@ export const dateFa = (date: string, short = false) =>
       }).format(new Date(date + "T12:00:00Z"))
     : "—";
 export const emptyData = (): Data => ({
-  version: 1,
+  version: 2,
   students: [],
   courses: [],
   teachers: [],
@@ -155,7 +155,7 @@ export function demoData(): Data {
       name: "طراحی و دوخت · گروه الف",
       courseId: "c1",
       teacherId: "t1",
-      day,
+      days: [day],
       time: "09:00",
       end: "11:00",
       start: today(),
@@ -166,7 +166,7 @@ export function demoData(): Data {
       name: "گرافیک · گروه صبح",
       courseId: "c2",
       teacherId: "t2",
-      day,
+      days: [day],
       time: "11:30",
       end: "13:00",
       start: today(),
@@ -177,7 +177,7 @@ export function demoData(): Data {
       name: "حسابداری · گروه عصر",
       courseId: "c3",
       teacherId: "t3",
-      day,
+      days: [day],
       time: "15:00",
       end: "17:00",
       start: today(),
@@ -260,7 +260,7 @@ export function validData(x: unknown): x is Data {
       "sessions",
     ] as const;
     if (
-      d.version !== 1 ||
+      d.version !== 2 ||
       typeof d.demo !== "boolean" ||
       !arrays.every((k) => Array.isArray(d[k]))
     )
@@ -321,11 +321,11 @@ export function validData(x: unknown): x is Data {
             "name",
             "courseId",
             "teacherId",
-            "day",
             "time",
             "end",
             "start",
           ]) &&
+          validClassDays(c.days) &&
           date(c.start) &&
           integer(c.sessions, 1) &&
           c.time < c.end,
@@ -393,4 +393,63 @@ export function validData(x: unknown): x is Data {
   } catch {
     return false;
   }
+}
+
+export const weekdays = [
+  "شنبه",
+  "یکشنبه",
+  "دوشنبه",
+  "سه‌شنبه",
+  "چهارشنبه",
+  "پنجشنبه",
+  "جمعه",
+];
+export function validClassDays(days: unknown): days is string[] {
+  return (
+    Array.isArray(days) &&
+    days.length > 0 &&
+    days.length <= 7 &&
+    new Set(days).size === days.length &&
+    days.every((day) => typeof day === "string" && weekdays.includes(day))
+  );
+}
+export function classOnDay(c: Pick<Classroom, "days">, day: string): boolean {
+  return c.days.includes(day);
+}
+export function classesOverlap(
+  a: Pick<Classroom, "days" | "teacherId" | "time" | "end">,
+  b: Pick<Classroom, "days" | "teacherId" | "time" | "end">,
+): boolean {
+  return (
+    a.teacherId === b.teacherId &&
+    a.days.some((day) => b.days.includes(day)) &&
+    a.time < b.end &&
+    b.time < a.end
+  );
+}
+/** Read v1 snapshots without mutating or overwriting them; next save writes v2. */
+export function parseData(input: unknown): Data {
+  let candidate = input;
+  if (
+    input &&
+    typeof input === "object" &&
+    "version" in input &&
+    input.version === 1
+  ) {
+    const legacy = structuredClone(input) as Record<string, unknown>;
+    if (!Array.isArray(legacy.classes))
+      throw new Error("Invalid legacy classes");
+    legacy.classes = legacy.classes.map((value: unknown) => {
+      if (!value || typeof value !== "object")
+        throw new Error("Invalid legacy class");
+      const { day, ...rest } = value as Record<string, unknown>;
+      // A v1 record may not contain a second, ambiguous schedule representation.
+      if ("days" in rest) throw new Error("Ambiguous legacy schedule");
+      return { ...rest, days: [day] };
+    });
+    candidate = { ...legacy, version: 2 };
+  }
+  if (!validData(candidate))
+    throw new Error("Invalid or incompatible database");
+  return candidate;
 }

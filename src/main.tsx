@@ -55,10 +55,15 @@ import {
   balance,
   totals,
   validData,
+  parseData,
+  weekdays,
+  validClassDays,
+  classesOverlap,
 } from "./model";
 import "./style.css";
 import "./theme.css";
 import { Dashboard } from "./Dashboard";
+import { WeekdayPicker } from "./WeekdayPicker";
 import { isTauri } from "@tauri-apps/api/core";
 import { createRepository, type Repository } from "./platform/storage";
 import { saveFile, restoreFile, confirmAction } from "./platform/files";
@@ -72,15 +77,19 @@ const nav = [
   ["finance", "امور مالی", Wallet],
   ["reports", "گزارش‌ها", ChartNoAxesCombined],
 ] as const;
-const weekdays = [
-  "شنبه",
-  "یکشنبه",
-  "دوشنبه",
-  "سه‌شنبه",
-  "چهارشنبه",
-  "پنجشنبه",
-  "جمعه",
-];
+const Field = ({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) => (
+  <label className="field">
+    <span>{label}</span>
+    {children}
+  </label>
+);
+
 function App({
   initialData,
   repository,
@@ -89,6 +98,7 @@ function App({
   repository: Repository;
 }) {
   const [data, setData] = useState<Data>(initialData),
+    [editingClassId, setEditingClassId] = useState(""),
     [page, setPage] = useState("dashboard"),
     [query, setQuery] = useState(""),
     [modal, setModal] = useState(""),
@@ -157,6 +167,7 @@ function App({
     setToast("");
   };
   const open = (m: string) => {
+    if (m !== "editclass") setEditingClassId("");
     setError("");
     setModal(m);
   };
@@ -166,10 +177,7 @@ function App({
     student = (id: string) => data.students.find((s) => s.id === id);
   const debts = data.students.filter((s) => balance(data, s) > 0),
     overdue = debts.filter((s) => s.due && s.due <= today());
-  const dayName = new Intl.DateTimeFormat("fa-IR", { weekday: "long" }).format(
-    new Date(),
-  );
-  const todays = data.classes.filter((c) => c.day === dayName);
+  const editingClass = data.classes.find((c) => c.id === editingClassId);
   const filteredStudents = data.students.filter((s) =>
     [s.name, s.phone, s.nationalId, course(s.courseId)?.name || ""].some((v) =>
       v.includes(query),
@@ -188,8 +196,7 @@ function App({
   }
   async function restoreBackup(raw: string) {
     if (raw.length > 10000000) throw new Error("Backup too large");
-    const d: unknown = JSON.parse(raw);
-    if (!validData(d)) throw new Error("Invalid backup");
+    const d = parseData(JSON.parse(raw));
     if (
       await confirmAction(
         "اطلاعات فایل جایگزین داده‌های فعلی شود؟ ابتدا پشتیبان بگیرید.",
@@ -385,34 +392,58 @@ function App({
         phone: get("phone"),
         specialty: get("specialty"),
       });
-    } else if (modal === "class") {
+    } else if (modal === "class" || modal === "editclass") {
+      const days = f.getAll("days").map(String);
+      if (!validClassDays(days)) {
+        setError("حداقل یک روز از روزهای هفته را انتخاب کنید.");
+        return;
+      }
+      const orderedDays = weekdays.filter((day) => days.includes(day));
+      if (modal === "editclass" && !editingClass) {
+        setError("کلاس مورد نظر پیدا نشد.");
+        return;
+      }
       if (get("end") <= get("time")) {
         setError("ساعت پایان باید بعد از ساعت شروع باشد.");
         return;
       }
-      if (
-        d.classes.some(
-          (c) =>
-            c.teacherId === get("teacherId") &&
-            c.day === get("day") &&
-            c.time < get("end") &&
-            c.end > get("time"),
-        )
-      ) {
-        setError("این استاد در روز و ساعت انتخاب‌شده کلاس دیگری دارد.");
-        return;
-      }
-      d.classes.push({
-        id,
+      const classroom = {
+        id: modal === "editclass" ? editingClassId : id,
         name: get("name"),
         courseId: get("courseId"),
         teacherId: get("teacherId"),
-        day: get("day"),
+        days: orderedDays,
         time: get("time"),
         end: get("end"),
         start: get("start"),
         sessions: amount("sessions"),
-      });
+      };
+      if (
+        d.classes.some(
+          (c) => c.id !== classroom.id && classesOverlap(c, classroom),
+        )
+      ) {
+        setError(
+          "این استاد در یکی از روزهای انتخاب‌شده، در همین ساعت کلاس دیگری دارد.",
+        );
+        return;
+      }
+      if (modal === "editclass") {
+        if (
+          d.students.some(
+            (s) =>
+              s.classId === classroom.id && s.courseId !== classroom.courseId,
+          )
+        ) {
+          setError(
+            "این کلاس هنرجوی ثبت‌نام‌شده دارد؛ رشته آن را نمی‌توان تغییر داد.",
+          );
+          return;
+        }
+        d.classes = d.classes.map((c) =>
+          c.id === classroom.id ? classroom : c,
+        );
+      } else d.classes.push(classroom);
     } else if (["payment", "expense", "teacherpay"].includes(modal)) {
       const a = amount("amount");
       if (!Number.isSafeInteger(a) || a <= 0) {
@@ -447,18 +478,6 @@ function App({
       notify("اطلاعات با موفقیت ذخیره شد");
     }
   }
-  const Field = ({
-    label,
-    children,
-  }: {
-    label: string;
-    children: React.ReactNode;
-  }) => (
-    <label className="field">
-      <span>{label}</span>
-      {children}
-    </label>
-  );
   const input = (
     name: string,
     type = "text",
@@ -1039,8 +1058,19 @@ function App({
                     <GraduationCap size={16} />
                     {teacher(c.teacherId)?.name}
                   </p>
+                  <button
+                    className="text-btn class-edit-btn"
+                    onClick={() => {
+                      setEditingClassId(c.id);
+                      open("editclass");
+                    }}
+                  >
+                    ویرایش برنامه کلاس
+                  </button>
                   <div className="class-detail">
-                    <span>{c.day}‌ها</span>
+                    <span className="class-days-summary">
+                      {c.days.join("، ")}
+                    </span>
                     <span dir="ltr">
                       {c.time} – {c.end}
                     </span>
@@ -1421,7 +1451,7 @@ function App({
                     به‌روزرسانی درون برنامه و پیامک: مرحله بعد
                   </li>
                 </ul>
-                <p className="muted">نسخه ۰.۱.۰ · پیش‌نمایش توسعه</p>
+                <p className="muted">نسخه ۰.۱.۱ · پیش‌نمایش توسعه</p>
               </section>
               <section className="panel panel-padding danger-zone">
                 <h2>شروع کار با اطلاعات واقعی</h2>
@@ -1455,7 +1485,7 @@ function App({
               گلاله؛ همراهِ رشد آموزشگاه شما
             </span>
             <span>
-              نسخه اولیه ۰.۱.۰ <i />
+              نسخه اولیه ۰.۱.۱ <i />
               ذخیره‌سازی محلی
             </span>
           </footer>
@@ -1482,6 +1512,7 @@ function App({
                     course: "تعریف رشته و شهریه",
                     teacher: "افزودن استاد",
                     class: "تعریف کلاس جدید",
+                    editclass: "ویرایش برنامه کلاس",
                     payment: "ثبت دریافت شهریه",
                     expense: "ثبت هزینه آموزشگاه",
                     teacherpay: "پرداخت به استاد",
@@ -1708,34 +1739,81 @@ function App({
                       </Field>
                     </>
                   )}
-                  {modal === "class" && (
+                  {(modal === "class" || modal === "editclass") && (
                     <>
-                      <Field label="عنوان کلاس">{input("name")}</Field>
-                      <Field label="رشته">{courseSelect}</Field>
+                      <Field label="عنوان کلاس">
+                        <input
+                          name="name"
+                          required
+                          defaultValue={editingClass?.name}
+                        />
+                      </Field>
+                      <Field label="رشته">
+                        <select
+                          name="courseId"
+                          required
+                          defaultValue={editingClass?.courseId || ""}
+                        >
+                          <option value="" disabled>
+                            انتخاب رشته
+                          </option>
+                          {data.courses.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
                       <Field label="استاد">
-                        <select name="teacherId" required defaultValue="">
+                        <select
+                          name="teacherId"
+                          required
+                          defaultValue={editingClass?.teacherId || ""}
+                        >
                           <option value="" disabled>
                             انتخاب استاد
                           </option>
                           {data.teachers.map((t) => (
-                            <option value={t.id} key={t.id}>
+                            <option key={t.id} value={t.id}>
                               {t.name}
                             </option>
                           ))}
                         </select>
                       </Field>
-                      <Field label="روز برگزاری">
-                        <select name="day">
-                          {weekdays.map((d) => (
-                            <option key={d}>{d}</option>
-                          ))}
-                        </select>
+                      <WeekdayPicker defaultDays={editingClass?.days} />
+                      <Field label="ساعت شروع">
+                        <input
+                          name="time"
+                          type="time"
+                          required
+                          defaultValue={editingClass?.time}
+                        />
                       </Field>
-                      <Field label="ساعت شروع">{input("time", "time")}</Field>
-                      <Field label="ساعت پایان">{input("end", "time")}</Field>
-                      <Field label="تاریخ شروع">{input("start", "date")}</Field>
+                      <Field label="ساعت پایان">
+                        <input
+                          name="end"
+                          type="time"
+                          required
+                          defaultValue={editingClass?.end}
+                        />
+                      </Field>
+                      <Field label="تاریخ شروع">
+                        <input
+                          name="start"
+                          type="date"
+                          required
+                          defaultValue={editingClass?.start}
+                        />
+                      </Field>
                       <Field label="تعداد جلسات">
-                        {input("sessions", "number")}
+                        <input
+                          name="sessions"
+                          type="number"
+                          min="1"
+                          step="1"
+                          required
+                          defaultValue={editingClass?.sessions}
+                        />
                       </Field>
                     </>
                   )}

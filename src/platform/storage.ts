@@ -1,14 +1,12 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { type Data, validData } from "../model";
+import { type Data, validData, parseData } from "../model";
 export const storageKey = "golale-v1";
 export interface Repository {
   load(): Promise<Data | null>;
   save(data: Data): Promise<void>;
 }
 function decode(value: string): Data {
-  const data: unknown = JSON.parse(value);
-  if (!validData(data)) throw new Error("Invalid or incompatible database");
-  return data;
+  return parseData(JSON.parse(value));
 }
 export function browserRepository(
   storage: Pick<Storage, "getItem" | "setItem">,

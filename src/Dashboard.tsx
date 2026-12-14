@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { type Data, dateFa, num, today } from "./model";
+import { type Data, dateFa, num, today, classOnDay } from "./model";
 
 /** Public-facing overview: never render tuition, transactions or payment status here. */
 export function Dashboard({
@@ -24,7 +24,7 @@ export function Dashboard({
     weekday: "long",
     timeZone: "Asia/Tehran",
   }).format(new Date());
-  const classes = data.classes.filter((c) => c.day === dayName);
+  const classes = data.classes.filter((c) => classOnDay(c, dayName));
   const sessions = data.sessions.filter((s) => s.date === today());
   const latest = [...data.students].reverse().slice(0, 5);
   const stats = [
