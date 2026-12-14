@@ -6,7 +6,7 @@ on:
       platform:
         description: Platform to build
         type: choice
-        options: [both, windows, android]
+        options: [both, windows, android, interface]
         default: both
 env:
   CARGO_TERM_COLOR: never

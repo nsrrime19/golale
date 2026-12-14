@@ -188,8 +188,7 @@ await pressAndroidBack();
 await page.locator(".modal").waitFor({ state: "hidden" });
 await page.getByRole("button", { name: "باز کردن منو" }).click();
 await pressAndroidBack();
-if (await page.locator(".sidebar-shade").count())
-  throw Error("Back did not close mobile menu");
+await page.locator(".sidebar-shade").waitFor({ state: "hidden" });
 await pressAndroidBack();
 await page
   .getByRole("heading", { name: "یک نگاه، همه‌چیز تحت کنترل" })
