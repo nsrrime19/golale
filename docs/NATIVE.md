@@ -2,7 +2,7 @@
 
 ## وضعیت دقیق
 
-پوسته Tauri 2، آیکن اختصاصی، migration اولیه SQLite، سازگارساز ذخیره‌سازی و انتخاب فایل و گردش‌کار ساخت اضافه شده‌اند. **هیچ EXE یا APK در محیط توسعه فعلی تولید یا روی دستگاه آزمایش نشده است.** این محیط Rust، Java، Android SDK/NDK و ابزار ویندوز ندارد؛ دسترسی به دانلود ابزارهای Rust/Android نیز محدود است.
+پوسته Tauri 2، آیکن اختصاصی، migration اولیه SQLite، سازگارساز ذخیره‌سازی و انتخاب فایل و گردش‌کار ساخت اضافه شده‌اند. **نصب‌کننده EXE ویندوز و APK آزمایشی ARM64 در GitHub Actions با موفقیت ساخته و بارگذاری شدند؛ هنوز روی دستگاه واقعی آزمایش نشده‌اند.** نصب ابزارهای بومی در sandbox محلی به‌دلیل محدودیت شبکه انجام نشد؛ محیط‌های مستقل Actions با پیش‌نیازهای لازم ساخت را انجام می‌دهند.
 
 ساخت TypeScript، آزمون‌های مدل/ذخیره‌سازی و migration در SQLite واقعی محلی اجرا می‌شوند. عبور این آزمون‌ها جای کامپایل Rust، آزمون مجوز فایل اندروید یا تست نصب و ارتقای ویندوز را نمی‌گیرد.
 
@@ -33,7 +33,7 @@ npm run desktop:build -- --ci
 
 ## ساخت اندروید
 
-Node.js 22، Rust stable، JDK 17، Android SDK با platform 36 و build-tools 36.0.0، NDK 27.2.12479018 و target Rust `aarch64-linux-android` لازم است. `JAVA_HOME`، `ANDROID_HOME` و `NDK_HOME` باید درست باشند.
+Node.js 22، Rust stable، JDK 21، Android SDK با platform 36 و build-tools 36.0.0، NDK 27.2.12479018 و target Rust `aarch64-linux-android` لازم است. `JAVA_HOME`، `ANDROID_HOME` و `NDK_HOME` باید درست باشند.
 
 ```sh
 npm ci
@@ -51,7 +51,7 @@ npm run android:build -- --debug --target aarch64 --ci
 - امکان اجرای دستی با انتخاب windows/android/both دارد؛ بار اول باید workflow به GitHub ارسال و ثبت شده باشد.
 - برای ویندوز از runner ویندوز و برای اندروید از runner لینوکس استفاده می‌کند.
 - EXE و APK فقط به صورت artifact با نگهداری ۷ روز بارگذاری می‌شوند؛ به مخزن اضافه یا در Releases منتشر نمی‌شوند.
-- به سهمیه Actions و فضای artifact نیاز دارد؛ این workflow هنوز از این محیط اجرا نشده است.
+- به سهمیه Actions و فضای artifact نیاز دارد؛ اجرای موفق برای هر دو پلتفرم ثبت شده است (لینک زیر).
 - برای دریافت خروجی workflow باید روی همین شاخه push شود. ثبت تغییرات و راه‌اندازی محلی به تنهایی workflow ابری را اجرا نمی‌کند.
 
 ## پیش از تحویل نسخه قابل استفاده
@@ -68,3 +68,13 @@ npm run native:doctor -- --android
 این بررسی چیزی از شبکه نصب نمی‌کند و نبود ابزار را با exit code غیرصفر گزارش می‌دهد. فایل‌های ابزارهای محلی در `.toolchains/` از Git خارج هستند.
 
 در بررسی نصب مستقیم این محیط، دریافت از `static.rust-lang.org`، `dl.google.com` و `deb.debian.org` با خطای TLS قطع شد. تلاش دریافت Temurin JDK از release رسمی GitHub نیز هنگام انتقال به میزبان فایل‌های انتشار قطع شد. این خطاها را نمی‌توان با sudo رفع کرد؛ منبع نامعتبر یا روش دورزدن شبکه جایگزین نشده است. مسیر عملی برای کامپایل، runnerهای مستقل Actions است.
+
+## خروجی ساخت موفق
+
+- اجرا: [Build native test installers #4](https://github.com/nsrrime19/golale/actions/runs/49216871225)
+- commit منبع: `edd3ea0` روی شاخه `arena/74bdefad-golale`
+- هر دو job ویندوز و اندروید: `success`
+- [بسته ویندوز بدون امضای ناشر](https://github.com/nsrrime19/golale/actions/runs/49216871225/artifacts/16719312220) — حدود ۳٫۹ مگابایت ZIP
+- [بسته اندروید ARM64 debug](https://github.com/nsrrime19/golale/actions/runs/49216871225/artifacts/16719656942) — حدود ۴۳٫۸ مگابایت ZIP
+
+فایل‌ها artifact هستند، نه GitHub Release؛ دریافت ممکن است نیاز به ورود به GitHub داشته باشد و نگهداری آن‌ها ۷ روز است. پس از دانلود، ZIP را استخراج کنید. اطلاعات واقعی وارد نکنید؛ امضای پایدار انتشار و آزمون واقعی دستگاه هنوز انجام نشده‌اند. این موفقیت به معنای نصب ابزارهای Rust یا Android در sandbox محلی نیست.
