@@ -1,10 +1,6 @@
 name: Build native test installers
-# Native changes only; ordinary UI edits do not start native builds.
+# Manual only: avoid costly duplicate native builds on every commit.
 on:
-  push:
-    paths:
-      - "src-tauri/**"
-      - ".github/workflows/native-build.yml"
   workflow_dispatch:
     inputs:
       platform:
@@ -96,6 +92,11 @@ jobs:
       - run: npm test
       - name: Generate Android host project
         run: node scripts/run-logged.mjs npm run android:init -- --ci --skip-targets-install
+      - name: Apply Android back-navigation activity
+        run: |
+          activity=$(find src-tauri/gen/android/app/src/main -name MainActivity.kt)
+          test -n "$activity"
+          cp src-tauri/android/MainActivity.kt "$activity"
       - name: Build universal ARM32 + ARM64 debug APK (internal testing)
         run: node scripts/run-logged.mjs npm run android:build -- --debug --target aarch64 armv7 --ci
       - name: Verify APK architectures and inspect install requirements

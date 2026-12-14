@@ -174,6 +174,28 @@ await page.locator('[name="cash"]').fill("2000000");
 await page.locator('[name="installment"]').fill("3000000");
 await page.getByRole("button", { name: "ثبت و ذخیره" }).click();
 await page.getByRole("heading", { name: "رشته تست" }).waitFor();
+// Exercise the same cancelable event sent by Android's back dispatcher.
+const pressAndroidBack = () =>
+  page.evaluate(() =>
+    window.dispatchEvent(new Event("golale:back", { cancelable: true })),
+  );
+await page.getByRole("button", { name: "رشته جدید", exact: true }).click();
+page.once("dialog", (dialog) => dialog.dismiss());
+await pressAndroidBack();
+await page.locator(".modal").waitFor({ state: "visible" });
+page.once("dialog", (dialog) => dialog.accept());
+await pressAndroidBack();
+await page.locator(".modal").waitFor({ state: "hidden" });
+await page.getByRole("button", { name: "باز کردن منو" }).click();
+await pressAndroidBack();
+if (await page.locator(".sidebar-shade").count())
+  throw Error("Back did not close mobile menu");
+await pressAndroidBack();
+await page
+  .getByRole("heading", { name: "یک نگاه، همه‌چیز تحت کنترل" })
+  .waitFor();
+if (!(await pressAndroidBack()))
+  throw Error("Home should yield back to Android background action");
 if (errors.length) throw Error(errors.join("\n"));
 console.log(
   "PASS: desktop/mobile, registration, persistence, payment, attendance, course creation, Excel download, no runtime errors",

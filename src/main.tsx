@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -182,7 +182,48 @@ function App({
       throw new Error("Local data changed during sync");
     if (!(await persist(next))) throw new Error("Local save failed");
   });
+  const backPages = useRef<string[]>([]);
+  const backBusy = useRef(false);
+  useEffect(() => {
+    const onBack = (event: Event) => {
+      if (!modal && !mobile && !notice && page === "dashboard") return;
+      event.preventDefault();
+      if (backBusy.current) return;
+      if (modal) {
+        const hasForm = Boolean(document.querySelector(".modal form"));
+        backBusy.current = true;
+        void (async () => {
+          try {
+            if (
+              !hasForm ||
+              (await confirmAction(
+                "فرم بسته شود؟ تغییرات ثبت‌نشده ذخیره نخواهند شد.",
+              ))
+            ) {
+              setModal("");
+              setError("");
+            }
+          } finally {
+            backBusy.current = false;
+          }
+        })();
+      } else if (mobile) setMobile(false);
+      else if (notice) setNotice(false);
+      else {
+        setPage(backPages.current.pop() || "dashboard");
+        setQuery("");
+        setSelected(null);
+        setToast("");
+      }
+    };
+    window.addEventListener("golale:back", onBack);
+    return () => window.removeEventListener("golale:back", onBack);
+  }, [page, modal, mobile, notice]);
   const go = (p: string) => {
+    if (p !== page) {
+      if (p === "dashboard") backPages.current = [];
+      else backPages.current = [...backPages.current.slice(-39), page];
+    }
     setPage(p);
     setQuery("");
     setMobile(false);

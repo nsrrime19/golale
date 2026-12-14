@@ -96,3 +96,9 @@ npm run native:doctor -- --android
 - [Android ARM64 debug ZIP](https://github.com/nsrrime19/golale/actions/runs/49332385805/artifacts/16777074532)
 
 ثبت حساب مالک و تأیید دسترسی هنوز لازم است؛ داده‌ای از هنرجو به سرور منتقل نشده. اعلان سیستمی و بازیابی دو دستگاه نیاز به آزمایش واقعی دارند. جزئیات در [CLOUD.md](CLOUD.md) و [NOTIFICATIONS.md](NOTIFICATIONS.md) است. این بسته‌ها آزمایشی، با نگهداری ۷ روز و همان محدودیت امضای debug/بدون ناشر هستند؛ پیش از نصب پشتیبان بگیرید.
+
+## Android back navigation (0.2.6)
+
+The tracked `src-tauri/android/MainActivity.kt` is copied into the generated host after `android:init` (also do this for a local Android build). Its AndroidX back dispatcher sends a cancelable `golale:back` DOM event. The UI closes a form (with discard confirmation), drawer or notification panel first, then follows its bounded in-memory page stack. At home the activity is moved to the background, not finished. Keyboard/IME dismissal is normally handled by Android before the activity callback. Browser tests exercise the DOM contract; physical Android button/gesture/IME tests remain required.
+
+Native CI is now manual-only to avoid duplicate push + dispatch builds. Dispatch `native-build.yml` with `platform=android`, `windows` or `both`; interface tests still run. Artifacts expire after seven days and are not permanent releases. Android builds remain debug-signed; a stable production signing key is still required for reliable in-place upgrades.
