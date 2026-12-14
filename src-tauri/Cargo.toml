@@ -1,6 +1,6 @@
 [package]
 name = "golale"
-version = "0.2.2"
+version = "0.2.3"
 description = "Golale academy management"
 authors = ["Golale"]
 edition = "2024"

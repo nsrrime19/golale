@@ -752,7 +752,7 @@ function App({
         >
           <span className="brand-mark">
             <img
-              src={new URL("../assets/golale-icon.svg", import.meta.url).href}
+              src={new URL("../assets/golale-mark.png", import.meta.url).href}
               alt=""
               width="44"
               height="44"
