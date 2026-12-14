@@ -715,3 +715,63 @@ div[hidden] {
     left: 0;
   }
 }
+/* Account controls remain visible; only the menu list scrolls in short windows. */
+.sidebar {
+  top: env(safe-area-inset-top, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
+  height: calc(
+    100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+  );
+  min-height: 0;
+  overflow: hidden;
+}
+.sidebar > .brand,
+.sidebar > .workspace,
+.sidebar > .nav-label {
+  flex-shrink: 0;
+}
+.sidebar nav {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #76917a #29473b;
+  overscroll-behavior: contain;
+}
+.sidebar nav button {
+  flex-shrink: 0;
+}
+.sidebar-bottom {
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding-top: 10px;
+  background: var(--nav);
+}
+.sidebar-bottom .settings-nav {
+  margin-bottom: 6px;
+}
+.sidebar-bottom .user {
+  padding: 12px 0;
+}
+.settings-grid {
+  grid-template-columns: 1fr;
+}
+@media (max-height: 640px) {
+  .sidebar {
+    padding-top: 16px;
+  }
+  .sidebar .brand {
+    padding-bottom: 14px;
+  }
+  .sidebar .workspace {
+    margin-bottom: 14px;
+  }
+  .sidebar .nav-label {
+    padding-bottom: 8px;
+  }
+  .sidebar-bottom {
+    padding-top: 6px;
+  }
+}

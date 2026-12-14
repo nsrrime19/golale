@@ -12,6 +12,41 @@ await page
   .getByRole("heading", { name: "یک نگاه، همه‌چیز تحت کنترل" })
   .waitFor();
 await page.screenshot({ path: "/tmp/golale-desktop.png", fullPage: true });
+// Bottom account/settings controls must remain inside short desktop windows.
+for (const viewport of [
+  { width: 1280, height: 600 },
+  { width: 1024, height: 600 },
+  { width: 800, height: 480 },
+]) {
+  await page.setViewportSize(viewport);
+  const account = page.locator(".sidebar .user");
+  await account.waitFor({ state: "visible" });
+  const bounds = await account.boundingBox();
+  if (!bounds || bounds.y < 0 || bounds.y + bounds.height > viewport.height + 1)
+    throw Error("Sidebar account clipped at " + JSON.stringify(viewport));
+  await page
+    .locator(".sidebar nav button")
+    .filter({ hasText: "گزارش‌ها" })
+    .scrollIntoViewIfNeeded();
+  const after = await account.boundingBox();
+  if (!after || after.y + after.height > viewport.height + 1)
+    throw Error("Account moved offscreen while menu scrolled");
+}
+await page.setViewportSize({ width: 1440, height: 1100 });
+await page
+  .getByRole("button", { name: "تنظیمات آموزشگاه", exact: true })
+  .click();
+for (const removed of [
+  "وضعیت نسخه اولیه",
+  "شروع کار با اطلاعات واقعی",
+  "اطلاعات روی این دستگاه",
+  "گلاله؛ همراهِ رشد آموزشگاه شما",
+]) {
+  if (await page.getByText(removed, { exact: true }).count())
+    throw Error("Removed section still rendered: " + removed);
+}
+await page.getByRole("button", { name: "خانه آموزشگاه", exact: true }).click();
+
 for (const [label, target] of [
   ["هنرجویان آموزشگاه", "هنرجویان"],
   ["کلاس‌های امروز", "کلاس‌ها و برنامه‌ها"],
@@ -113,7 +148,7 @@ await page.getByRole("button", { name: "ثبت و ذخیره" }).click();
 await page.getByRole("heading", { name: "کلاس سه‌روزه آزمایشی" }).waitFor();
 await page
   .locator(".sidebar nav button")
-  .filter({ hasText: "نمای کلی" })
+  .filter({ hasText: "خانه آموزشگاه" })
   .click();
 await page.setViewportSize({ width: 390, height: 844 });
 await page.screenshot({ path: "/tmp/golale-mobile.png", fullPage: true });
@@ -124,6 +159,10 @@ if (
 )
   throw Error("Mobile horizontal overflow");
 await page.getByRole("button", { name: "باز کردن منو" }).click();
+const mobileAccount = await page.locator(".sidebar .user").boundingBox();
+if (!mobileAccount || mobileAccount.y + mobileAccount.height > 844)
+  throw Error("Mobile account clipped");
+
 await page
   .locator(".sidebar nav button")
   .filter({ hasText: "رشته‌ها و دوره‌ها" })

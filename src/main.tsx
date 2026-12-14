@@ -75,7 +75,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { createRepository, type Repository } from "./platform/storage";
 import { saveFile, restoreFile, confirmAction } from "./platform/files";
 const nav = [
-  ["dashboard", "نمای کلی", LayoutDashboard],
+  ["dashboard", "خانه آموزشگاه", LayoutDashboard],
   ["students", "هنرجویان", Users],
   ["courses", "رشته‌ها و دوره‌ها", BookOpen],
   ["classes", "کلاس‌ها و برنامه‌ها", CalendarDays],
@@ -784,16 +784,6 @@ function App({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="local-card">
-            <span className="local-dot" />
-            <b>اطلاعات روی این دستگاه</b>
-            <p>
-              {native
-                ? "نسخه نصبی · پایگاه داده SQLite"
-                : "نسخه وب · ذخیره‌سازی مرورگر"}
-            </p>
-            <HardDrive size={20} />
-          </div>
           <button
             className={
               "settings-nav " + (page === "settings" ? "selected" : "")
@@ -843,7 +833,7 @@ function App({
             <button
               className="safe-overview-btn"
               onClick={() => go("dashboard")}
-              title="بستن جزئیات و بازگشت به نمای کلی بدون اطلاعات مالی"
+              title="بستن جزئیات و بازگشت به خانه آموزشگاه بدون اطلاعات مالی"
             >
               <ShieldCheck size={17} />
               <span>نمای امن</span>
@@ -917,9 +907,6 @@ function App({
                 <i />
                 محیط نمایشی؛ اعداد و اسامی این صفحه نمونه هستند.
               </span>
-              <button onClick={() => go("settings")}>
-                شروع با اطلاعات خودم <ArrowUpLeft size={14} />
-              </button>
             </div>
           )}
           <div className="page-heading">
@@ -1488,75 +1475,8 @@ function App({
                   }}
                 />
               </section>
-              <section className="panel panel-padding">
-                <span className="large-icon purple">
-                  <ShieldCheck />
-                </span>
-                <h2>وضعیت نسخه اولیه</h2>
-                <ul className="status-list">
-                  <li>
-                    <CheckCircle2 size={17} />
-                    رابط فارسی و تاریخ شمسی
-                  </li>
-                  <li>
-                    <CheckCircle2 size={17} />
-                    ثبت محلی هنرجو، دوره، کلاس و تراکنش
-                  </li>
-                  <li>
-                    <Clock size={17} />
-                    ورود آنلاین و همگام‌سازی با تأیید مالک و کنترل تعارض
-                  </li>
-                  <li>
-                    <Clock size={17} />
-                    ویندوز و اندروید: خروجی آزمایشی؛ تست دستگاه واقعی لازم است
-                  </li>
-                  <li>
-                    <Clock size={17} />
-                    به‌روزرسانی درون برنامه و پیامک: مرحله بعد
-                  </li>
-                </ul>
-                <p className="muted">نسخه ۰.۲.۰ · پیش‌نمایش توسعه</p>
-              </section>
-              <section className="panel panel-padding danger-zone">
-                <h2>شروع کار با اطلاعات واقعی</h2>
-                <p className="muted">
-                  با این کار همه داده‌های فعلی این دستگاه حذف می‌شود و محیط خالی
-                  برای ثبت اطلاعات خودتان خواهید داشت. ابتدا پشتیبان بگیرید.
-                </p>
-                <button
-                  className="btn danger"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (
-                      await confirmAction(
-                        "تمام اطلاعات محلی حذف شود؟ اتصال آنلاین این دستگاه قطع می‌شود؛ نسخه آنلاین حذف نمی‌شود. ابتدا پشتیبان بگیرید.",
-                      )
-                    ) {
-                      if (!(await cloudSync.resetBinding())) {
-                        notify("خروج آنلاین انجام نشد؛ اطلاعات محلی پاک نشد.");
-                        return;
-                      }
-                      if (await persist(emptyData()))
-                        notify("محیط خالی آماده ثبت اطلاعات شماست");
-                    }
-                  }}
-                >
-                  <Trash2 size={16} />
-                  پاک‌کردن اطلاعات و شروع تازه
-                </button>
-              </section>
             </div>
           )}
-          <footer>
-            <span>
-              <Flower2 size={14} />
-              گلاله؛ همراهِ رشد آموزشگاه شما
-            </span>
-            <span>
-              نسخه اولیه ۰.۲.۰ <i />
-              ذخیره‌سازی محلی
-            </span>
-          </footer>
         </main>
       </div>
       {modal && (
