@@ -34,6 +34,7 @@ export function Dashboard({
       note: "ثبت‌نام‌های ثبت‌شده",
       Icon: Users,
       color: "green",
+      target: "students",
     },
     {
       title: "کلاس‌های امروز",
@@ -41,6 +42,7 @@ export function Dashboard({
       note: dayName + "، " + dateFa(today(), true),
       Icon: CalendarDays,
       color: "blue",
+      target: "classes",
     },
     {
       title: "استادهای آموزشگاه",
@@ -48,6 +50,7 @@ export function Dashboard({
       note: "همراهان مسیر یادگیری",
       Icon: GraduationCap,
       color: "purple",
+      target: "teachers",
     },
     {
       title: "جلسات ثبت‌شده امروز",
@@ -55,13 +58,20 @@ export function Dashboard({
       note: "دفتر حضور و غیاب",
       Icon: ClipboardCheck,
       color: "orange",
+      target: "attendance",
     },
   ];
   return (
     <div className="public-dashboard" data-testid="public-dashboard">
       <div className="stats">
-        {stats.map(({ title, value, note, Icon, color }) => (
-          <section className="stat" key={title}>
+        {stats.map(({ title, value, note, Icon, color, target }) => (
+          <button
+            type="button"
+            className="stat stat-link"
+            key={title}
+            onClick={() => go(target)}
+            aria-label={"مشاهده " + title}
+          >
             <div className="stat-head">
               <span>{title}</span>
               <span className={"stat-icon " + color}>
@@ -77,7 +87,7 @@ export function Dashboard({
               </small>
             </strong>
             <div className="stat-note">{note}</div>
-          </section>
+          </button>
         ))}
       </div>
       <div className="dashboard-middle operational-grid">

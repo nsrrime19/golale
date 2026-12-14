@@ -20,6 +20,26 @@ concurrency:
   group: native-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  interface:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: node scripts/run-logged.mjs npx tsx scripts/check-cloud-access.ts
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/run-logged.mjs npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: golale-interface-check-${{ github.run_number }}
+          path: /tmp/golale-*.png
+          if-no-files-found: ignore
+          retention-days: 7
   windows:
     if: github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == 'windows'
     runs-on: windows-latest

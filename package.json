@@ -1,6 +1,6 @@
 {
   "name": "golale-academy",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "test": "tsx --test tests/*.test.ts",
     "preview": "vite preview --host 0.0.0.0",
-    "test:browser": "node tests/browser.mjs",
+    "test:browser": "node scripts/test-browser.mjs",
     "format": "prettier --write src tests vite.config.ts",
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
@@ -20,10 +20,13 @@
   },
   "dependencies": {
     "@fontsource/vazirmatn": "^5.2.8",
+    "@supabase/supabase-js": "^2.120.0",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-fs": "^2.8.0",
+    "@tauri-apps/plugin-notification": "^2.8.1",
     "@tauri-apps/plugin-sql": "^2.7.0",
+    "jalaali-js": "^2.0.1",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -32,6 +35,7 @@
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@tauri-apps/cli": "^2.13.1",
+    "@types/jalaali-js": "^1.2.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",

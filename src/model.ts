@@ -24,6 +24,10 @@ export type Teacher = {
   name: string;
   phone: string;
   specialty: string;
+  nationalId?: string;
+  email?: string;
+  address?: string;
+  notes?: string;
 };
 export type Classroom = {
   id: string;
@@ -310,7 +314,13 @@ export function validData(x: unknown): x is Data {
     )
       return false;
     if (
-      !d.teachers.every((t) => strings(t, ["id", "name", "phone", "specialty"]))
+      !d.teachers.every(
+        (t) =>
+          strings(t, ["id", "name", "phone", "specialty"]) &&
+          [t.nationalId, t.email, t.address, t.notes].every(
+            (v) => v === undefined || typeof v === "string",
+          ),
+      )
     )
       return false;
     if (

@@ -468,3 +468,250 @@ body {
 .class-edit-btn {
   margin: 0 0 14px;
 }
+.stat-link {
+  text-align: right;
+  width: 100%;
+  font-family: inherit;
+  cursor: pointer;
+}
+.stat-link:hover {
+  background: #e8eddf;
+  box-shadow: 0 3px 14px #34513c18;
+}
+.stat-link:focus-visible {
+  outline: 3px solid #638458;
+  outline-offset: 3px;
+}
+.stat-link strong {
+  display: block;
+}
+.persian-date {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+.persian-date-control {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid #bdcdb2;
+  border-radius: 7px;
+  background: #faf7ef;
+  padding-left: 5px;
+}
+.persian-date-control input,
+.field .persian-date-control input,
+.date-filters .persian-date-control input {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  width: 100%;
+  min-width: 100px;
+  cursor: pointer;
+  padding: 10px;
+}
+.date-validity {
+  position: absolute;
+  width: 1px !important;
+  height: 1px;
+  min-height: 0 !important;
+  padding: 0 !important;
+  opacity: 0;
+  bottom: 0;
+  left: 0;
+}
+.persian-calendar {
+  position: absolute;
+  z-index: 70;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(290px, calc(100vw - 60px));
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #bdcbb1;
+  background: #f7f5eb;
+  box-shadow: 0 12px 35px #213d3530;
+}
+.calendar-heading {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.calendar-heading select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px !important;
+  border: 1px solid #c5d1b8;
+  border-radius: 5px;
+  background: #e9eddf;
+  color: #3b5736;
+  font-size: 11px;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.calendar-grid button,
+.calendar-weekday {
+  display: grid;
+  place-items: center;
+  padding: 8px 0;
+  min-height: 32px;
+  font-size: 11px;
+  border-radius: 6px;
+}
+.calendar-weekday {
+  color: #6a7c5f;
+  font-size: 9px;
+}
+.calendar-grid button:hover {
+  background: #dce6cf;
+}
+.calendar-grid .selected-date {
+  background: #3e634b;
+  color: #fff;
+}
+.calendar-grid .today-date {
+  border: 1px solid #839d6e;
+}
+.calendar-grid button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.calendar-footer {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #d7dfcb;
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.calendar-footer button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #4a6940;
+  font-size: 10px;
+}
+.panel:has(.persian-calendar) {
+  overflow: visible;
+}
+.teacher-course {
+  margin-top: 16px;
+  border: 1px solid #cdd6c2;
+  padding: 16px;
+  border-radius: 9px;
+  background: #eef0e3;
+}
+.teacher-course-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.teacher-course-heading h3 {
+  margin: 0;
+}
+.teacher-course p {
+  font-size: 11px;
+  color: #607253;
+  line-height: 2;
+  margin-top: 8px;
+}
+.progress-track {
+  height: 6px;
+  background: #d4ddc8;
+  border-radius: 9px;
+  overflow: hidden;
+  margin-top: 16px;
+}
+.progress-track span {
+  display: block;
+  height: 100%;
+  background: #69885a;
+  border-radius: inherit;
+}
+.cloud-settings {
+  margin-bottom: 20px;
+}
+.cloud-panel h2 {
+  margin: 16px 0 10px;
+}
+.cloud-login {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 18px 0;
+}
+.cloud-login .text-btn {
+  justify-content: center;
+}
+.cloud-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #e2ead8;
+  color: #45663a;
+  padding: 14px;
+  border-radius: 7px;
+  margin: 16px 0;
+  font-size: 12px;
+  line-height: 2;
+}
+.cloud-choice {
+  border: 1px solid #b8c9a5;
+  background: #e9eedf;
+  border-radius: 9px;
+  margin: 18px 0;
+  padding: 16px;
+  font-size: 11px;
+  line-height: 2;
+}
+.account-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  color: #667b55;
+  font-size: 11px;
+}
+.account-info code {
+  word-break: break-all;
+  direction: ltr;
+}
+.cloud-indicator {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 9px;
+  color: #526a46;
+}
+section[hidden],
+div[hidden] {
+  display: none !important;
+}
+.settings-grid {
+  margin-top: 20px;
+}
+@media (max-width: 760px) {
+  .cloud-login {
+    grid-template-columns: 1fr;
+  }
+  .cloud-indicator span {
+    display: none;
+  }
+  .top-tools {
+    gap: 6px;
+  }
+  .date-filters label {
+    min-width: 0;
+  }
+  .teacher-course-heading {
+    flex-wrap: wrap;
+  }
+  .date-filters .persian-calendar {
+    right: auto;
+    left: 0;
+  }
+}

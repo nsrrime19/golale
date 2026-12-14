@@ -63,6 +63,13 @@ import {
 import "./style.css";
 import "./theme.css";
 import { Dashboard } from "./Dashboard";
+import { CloudPanel } from "./cloud/CloudPanel";
+import { useCloudSync } from "./cloud/useCloudSync";
+import { fingerprint } from "./cloud/sync";
+import { NotificationSettings } from "./NotificationSettings";
+import { PersianDateInput } from "./PersianDateInput";
+import { TeacherProfile } from "./TeacherProfile";
+import { teacherClasses } from "./teacherProgress";
 import { WeekdayPicker } from "./WeekdayPicker";
 import { isTauri } from "@tauri-apps/api/core";
 import { createRepository, type Repository } from "./platform/storage";
@@ -99,6 +106,7 @@ function App({
 }) {
   const [data, setData] = useState<Data>(initialData),
     [editingClassId, setEditingClassId] = useState(""),
+    [teacherProfileId, setTeacherProfileId] = useState(""),
     [page, setPage] = useState("dashboard"),
     [query, setQuery] = useState(""),
     [modal, setModal] = useState(""),
@@ -115,6 +123,10 @@ function App({
     [to, setTo] = useState("");
   const restoreRef = useRef<HTMLInputElement>(null);
   const saving = useRef(false);
+  const currentData = useRef(data);
+  currentData.current = data;
+  const currentModal = useRef(modal);
+  currentModal.current = modal;
   const [busy, setBusy] = useState(false);
   const native = isTauri();
   const money = (n: number) => (
@@ -142,6 +154,7 @@ function App({
     setBusy(true);
     try {
       await repository.save(d);
+      currentData.current = d;
       setData(d);
       setStorageError(false);
       return true;
@@ -157,6 +170,18 @@ function App({
       setBusy(false);
     }
   };
+  const cloudSync = useCloudSync(data, async (next, expectedHash) => {
+    const previous = currentData.current;
+    const actualHash = await fingerprint(previous);
+    if (
+      saving.current ||
+      currentModal.current ||
+      currentData.current !== previous ||
+      actualHash !== expectedHash
+    )
+      throw new Error("Local data changed during sync");
+    if (!(await persist(next))) throw new Error("Local save failed");
+  });
   const go = (p: string) => {
     setPage(p);
     setQuery("");
@@ -199,7 +224,7 @@ function App({
     const d = parseData(JSON.parse(raw));
     if (
       await confirmAction(
-        "اطلاعات فایل جایگزین داده‌های فعلی شود؟ ابتدا پشتیبان بگیرید.",
+        "اطلاعات فایل جایگزین داده‌های فعلی شود؟ اگر اتصال آنلاین فعال باشد، تغییرات همگام خواهد شد. ابتدا پشتیبان بگیرید.",
       )
     ) {
       if (await persist(d)) notify("اطلاعات بازیابی شد");
@@ -391,6 +416,10 @@ function App({
         name: get("name"),
         phone: get("phone"),
         specialty: get("specialty"),
+        nationalId: get("nationalId"),
+        email: get("email"),
+        address: get("address"),
+        notes: get("notes"),
       });
     } else if (modal === "class" || modal === "editclass") {
       const days = f.getAll("days").map(String);
@@ -483,16 +512,19 @@ function App({
     type = "text",
     required = true,
     placeholder = "",
-  ) => (
-    <input
-      name={name}
-      type={type}
-      required={required}
-      placeholder={placeholder}
-      min={type === "number" ? 1 : undefined}
-      step={type === "number" ? 1 : undefined}
-    />
-  );
+  ) =>
+    type === "date" ? (
+      <PersianDateInput name={name} required={required} />
+    ) : (
+      <input
+        name={name}
+        type={type}
+        required={required}
+        placeholder={placeholder}
+        min={type === "number" ? 1 : undefined}
+        step={type === "number" ? 1 : undefined}
+      />
+    );
   const courseSelect = (
     <select name="courseId" required defaultValue="">
       <option value="" disabled>
@@ -816,6 +848,25 @@ function App({
               <ShieldCheck size={17} />
               <span>نمای امن</span>
             </button>
+            <button
+              className="cloud-indicator"
+              title={cloudSync.status}
+              onClick={() => go("settings")}
+              aria-label={"وضعیت ذخیره آنلاین: " + cloudSync.status}
+            >
+              <ShieldCheck size={16} />
+              <span>
+                {cloudSync.busy
+                  ? "در حال همگام‌سازی"
+                  : !cloudSync.user
+                    ? "ابر: وارد نشده"
+                    : cloudSync.choice
+                      ? "ابر: بررسی لازم"
+                      : cloudSync.status.includes("نشد")
+                        ? "ابر: انتقال ناموفق"
+                        : "وضعیت ابر"}
+              </span>
+            </button>
             <span className="divider" />
             <button
               className="notification icon-btn"
@@ -1007,9 +1058,11 @@ function App({
                   <p>{t.specialty}</p>
                   <span className="badge success">
                     {num(
-                      data.classes.filter((c) => c.teacherId === t.id).length,
+                      teacherClasses(data, t.id).filter(
+                        (c) => c.progress.status === "active",
+                      ).length,
                     )}{" "}
-                    کلاس تعریف‌شده
+                    کلاس در جریان
                   </span>
                   <div className="price-row">
                     <span>شماره تماس</span>
@@ -1027,6 +1080,15 @@ function App({
                       )}
                     </b>
                   </div>
+                  <button
+                    className="btn primary full"
+                    onClick={() => {
+                      setTeacherProfileId(t.id);
+                      open("teacherprofile");
+                    }}
+                  >
+                    مشاهده پرونده و دوره‌های استاد
+                  </button>
                   <button
                     className="btn secondary full"
                     onClick={() => open("teacherpay")}
@@ -1141,16 +1203,15 @@ function App({
                   </select>
                 </Field>
                 <Field label="تاریخ جلسه">
-                  <input
-                    type="date"
+                  <PersianDateInput
                     value={sessionDate}
-                    onChange={(e) => {
-                      setSessionDate(e.target.value);
+                    required
+                    label="تاریخ جلسه"
+                    onChange={(value) => {
+                      setSessionDate(value);
                       setMarks(
                         data.sessions.find(
-                          (s) =>
-                            s.classId === classFilter &&
-                            s.date === e.target.value,
+                          (s) => s.classId === classFilter && s.date === value,
                         )?.marks || {},
                       );
                     }}
@@ -1354,6 +1415,10 @@ function App({
               </section>
             </>
           )}
+          <div className="cloud-settings" hidden={page !== "settings"}>
+            <CloudPanel sync={cloudSync} />
+          </div>
+          <NotificationSettings data={data} visible={page === "settings"} />
           {page === "settings" && (
             <div className="settings-grid">
               <section className="panel panel-padding">
@@ -1439,19 +1504,18 @@ function App({
                   </li>
                   <li>
                     <Clock size={17} />
-                    ورود امن و همگام‌سازی Supabase: مرحله بعد
+                    ورود آنلاین و همگام‌سازی با تأیید مالک و کنترل تعارض
                   </li>
                   <li>
                     <Clock size={17} />
-                    پوسته ویندوز و اندروید آماده؛ فایل نصب و تست دستگاه در
-                    انتظار ساخت
+                    ویندوز و اندروید: خروجی آزمایشی؛ تست دستگاه واقعی لازم است
                   </li>
                   <li>
                     <Clock size={17} />
                     به‌روزرسانی درون برنامه و پیامک: مرحله بعد
                   </li>
                 </ul>
-                <p className="muted">نسخه ۰.۱.۱ · پیش‌نمایش توسعه</p>
+                <p className="muted">نسخه ۰.۲.۰ · پیش‌نمایش توسعه</p>
               </section>
               <section className="panel panel-padding danger-zone">
                 <h2>شروع کار با اطلاعات واقعی</h2>
@@ -1465,9 +1529,13 @@ function App({
                   onClick={async () => {
                     if (
                       await confirmAction(
-                        "تمام اطلاعات محلی حذف شود؟ این کار قابل بازگشت نیست، مگر با فایل پشتیبان.",
+                        "تمام اطلاعات محلی حذف شود؟ اتصال آنلاین این دستگاه قطع می‌شود؛ نسخه آنلاین حذف نمی‌شود. ابتدا پشتیبان بگیرید.",
                       )
                     ) {
+                      if (!(await cloudSync.resetBinding())) {
+                        notify("خروج آنلاین انجام نشد؛ اطلاعات محلی پاک نشد.");
+                        return;
+                      }
                       if (await persist(emptyData()))
                         notify("محیط خالی آماده ثبت اطلاعات شماست");
                     }
@@ -1485,7 +1553,7 @@ function App({
               گلاله؛ همراهِ رشد آموزشگاه شما
             </span>
             <span>
-              نسخه اولیه ۰.۱.۱ <i />
+              نسخه اولیه ۰.۲.۰ <i />
               ذخیره‌سازی محلی
             </span>
           </footer>
@@ -1511,6 +1579,7 @@ function App({
                     student: "ثبت‌نام هنرجوی جدید",
                     course: "تعریف رشته و شهریه",
                     teacher: "افزودن استاد",
+                    teacherprofile: "پرونده استاد",
                     class: "تعریف کلاس جدید",
                     editclass: "ویرایش برنامه کلاس",
                     payment: "ثبت دریافت شهریه",
@@ -1529,7 +1598,9 @@ function App({
                 <X size={21} />
               </button>
             </div>
-            {modal === "profile" && selected ? (
+            {modal === "teacherprofile" ? (
+              <TeacherProfile data={data} id={teacherProfileId} />
+            ) : modal === "profile" && selected ? (
               <>
                 <div className="profile-top">
                   <span className="big-avatar av0">{selected.name[0]}</span>
@@ -1734,6 +1805,18 @@ function App({
                     <>
                       <Field label="نام و نام خانوادگی">{input("name")}</Field>
                       <Field label="تخصص">{input("specialty")}</Field>
+                      <Field label="کد ملی">
+                        {input("nationalId", "text", false)}
+                      </Field>
+                      <Field label="ایمیل">
+                        {input("email", "email", false)}
+                      </Field>
+                      <Field label="نشانی">
+                        {input("address", "text", false)}
+                      </Field>
+                      <Field label="توضیحات">
+                        {input("notes", "text", false)}
+                      </Field>
                       <Field label="شماره تماس">
                         {input("phone", "tel", false)}
                       </Field>
@@ -1798,9 +1881,8 @@ function App({
                         />
                       </Field>
                       <Field label="تاریخ شروع">
-                        <input
+                        <PersianDateInput
                           name="start"
-                          type="date"
                           required
                           defaultValue={editingClass?.start}
                         />
@@ -1857,9 +1939,8 @@ function App({
                         {input("amount", "number")}
                       </Field>
                       <Field label="تاریخ">
-                        <input
+                        <PersianDateInput
                           name="date"
-                          type="date"
                           required
                           defaultValue={today()}
                         />
@@ -1982,22 +2063,20 @@ function DateFilters({
       <SlidersHorizontal size={17} />
       <label>
         از تاریخ{" "}
-        <input
-          aria-label="از تاریخ"
-          type="date"
+        <PersianDateInput
+          label="از تاریخ"
           value={from}
           max={to || undefined}
-          onChange={(e) => setFrom(e.target.value)}
+          onChange={setFrom}
         />
       </label>
       <label>
         تا تاریخ{" "}
-        <input
-          aria-label="تا تاریخ"
-          type="date"
+        <PersianDateInput
+          label="تا تاریخ"
           value={to}
           min={from || undefined}
-          onChange={(e) => setTo(e.target.value)}
+          onChange={setTo}
         />
       </label>
       <button

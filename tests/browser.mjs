@@ -1,3 +1,4 @@
+import { toJalaali } from "jalaali-js";
 import { chromium as playwright } from "@playwright/test";
 const browser = await playwright.launch({ headless: true });
 const page = await browser.newPage({
@@ -6,11 +7,23 @@ const page = await browser.newPage({
 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
-await page.goto("http://localhost:5173");
+await page.goto(process.env.TEST_BASE_URL || "http://localhost:5173");
 await page
   .getByRole("heading", { name: "یک نگاه، همه‌چیز تحت کنترل" })
   .waitFor();
 await page.screenshot({ path: "/tmp/golale-desktop.png", fullPage: true });
+for (const [label, target] of [
+  ["هنرجویان آموزشگاه", "هنرجویان"],
+  ["کلاس‌های امروز", "کلاس‌ها و برنامه‌ها"],
+  ["استادهای آموزشگاه", "استادها"],
+  ["جلسات ثبت‌شده امروز", "حضور و غیاب"],
+]) {
+  await page
+    .getByRole("button", { name: "مشاهده " + label, exact: true })
+    .click();
+  await page.getByRole("heading", { name: target, exact: true }).waitFor();
+  await page.getByRole("button", { name: "نمای امن", exact: true }).click();
+}
 await page.getByRole("button", { name: "هنرجویان", exact: true }).click();
 await page.getByRole("button", { name: "افزودن هنرجو", exact: true }).click();
 await page.locator('[name="name"]').fill("هنرجوی آزمایشی");
@@ -18,7 +31,27 @@ await page.locator('[name="nationalId"]').fill("1234567890");
 await page.locator('[name="phone"]').fill("09121234567");
 await page.locator('[name="courseId"]').selectOption("c1");
 await page.locator('[name="classId"]').selectOption("cl1");
-await page.locator('[name="due"]').fill("2026-12-15");
+const chooseDate = async (name, iso) => {
+  const [gy, gm, gd] = iso.split("-").map(Number);
+  const { jy, jm } = toJalaali(gy, gm, gd);
+  const field = page.locator(`[name="${name}"]`).locator("..");
+  await field.getByRole("button", { name: /باز کردن تقویم/ }).click();
+  const picker = field.getByRole("dialog");
+  await picker
+    .getByRole("combobox", { name: "سال شمسی" })
+    .selectOption(String(jy));
+  await picker
+    .getByRole("combobox", { name: "ماه شمسی" })
+    .selectOption(String(jm));
+  const label = new Intl.DateTimeFormat("fa-IR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "UTC",
+  }).format(new Date(iso + "T12:00:00Z"));
+  await picker.getByRole("button", { name: label, exact: true }).click();
+};
+await chooseDate("due", "2026-12-15");
 await page.getByRole("button", { name: "ثبت و ذخیره" }).click();
 await page.getByText("هنرجوی آزمایشی", { exact: true }).waitFor();
 await page.reload();
@@ -40,6 +73,28 @@ await page.getByRole("button", { name: "ذخیره حضور و غیاب" }).clic
 await page
   .getByText("حضور و غیاب این جلسه ذخیره شد", { exact: true })
   .waitFor();
+await page.getByRole("button", { name: "استادها", exact: true }).click();
+await page
+  .getByRole("button", { name: "مشاهده پرونده و دوره‌های استاد", exact: true })
+  .first()
+  .click();
+await page.getByRole("heading", { name: "دوره‌ها و پیشرفت جلسات" }).waitFor();
+await page.getByRole("button", { name: "بستن پنجره" }).click();
+await page
+  .getByRole("button", { name: "کلاس‌ها و برنامه‌ها", exact: true })
+  .click();
+await page.getByRole("button", { name: "کلاس جدید", exact: true }).click();
+await page.locator('[name="name"]').fill("کلاس سه‌روزه آزمایشی");
+await page.locator('[name="courseId"]').selectOption("c1");
+await page.locator('[name="teacherId"]').selectOption("t1");
+for (const day of ["شنبه", "دوشنبه", "چهارشنبه"])
+  await page.getByRole("checkbox", { name: day, exact: true }).check();
+await page.locator('[name="time"]').fill("18:00");
+await page.locator('[name="end"]').fill("19:00");
+await chooseDate("start", "2026-12-15");
+await page.locator('[name="sessions"]').fill("20");
+await page.getByRole("button", { name: "ثبت و ذخیره" }).click();
+await page.getByRole("heading", { name: "کلاس سه‌روزه آزمایشی" }).waitFor();
 await page.getByRole("button", { name: "نمای کلی", exact: true }).click();
 await page.setViewportSize({ width: 390, height: 844 });
 await page.screenshot({ path: "/tmp/golale-mobile.png", fullPage: true });
