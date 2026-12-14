@@ -775,3 +775,17 @@ div[hidden] {
     padding-top: 6px;
   }
 }
+
+/* Keep the custom flat academy emblem upright and unembellished. */
+.brand-mark {
+  transform: none;
+  background: #233f36;
+  box-shadow: none;
+  border-radius: 11px;
+}
+.brand-mark img {
+  display: block;
+  width: 46px;
+  height: 46px;
+  border-radius: inherit;
+}

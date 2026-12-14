@@ -751,7 +751,12 @@ function App({
           }}
         >
           <span className="brand-mark">
-            <Flower2 size={29} />
+            <img
+              src={new URL("../assets/golale-icon.svg", import.meta.url).href}
+              alt=""
+              width="44"
+              height="44"
+            />
           </span>
           <div>
             <strong>گلاله</strong>
