@@ -1,3 +1,4 @@
+mod documents;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let migrations = vec![tauri_plugin_sql::Migration {
@@ -7,7 +8,7 @@ pub fn run() {
         kind: tauri_plugin_sql::MigrationKind::Up,
     }];
 
-    let builder = tauri::Builder::default();
+    let builder = tauri::Builder::default().invoke_handler(tauri::generate_handler![documents::documents_root, documents::set_documents_root, documents::student_documents]);
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_biometric::init());
 

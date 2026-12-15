@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { type Data, dateFa, num, today, classOnDay } from "./model";
+import { type Data, dateFa, num, today, classOnDay, classSlot } from "./model";
 
 /** Public-facing overview: never render tuition, transactions or payment status here. */
 export function Dashboard({
@@ -24,7 +24,27 @@ export function Dashboard({
     weekday: "long",
     timeZone: "Asia/Tehran",
   }).format(new Date());
-  const classes = data.classes.filter((c) => classOnDay(c, dayName));
+  const holiday = data.holidays?.find((h) => h.date === today());
+  const classes = [
+    ...data.classes
+      .filter(
+        (c) =>
+          classOnDay(c, dayName) &&
+          !c.makeups?.some((m) => m.originalDate === today()),
+      )
+      .map((c) => ({ ...c, ...classSlot(c, dayName) })),
+    ...data.classes.flatMap((c) =>
+      (c.makeups || [])
+        .filter((m) => m.date === today())
+        .map((m) => ({
+          ...c,
+          id: c.id + "-" + m.id,
+          name: c.name + " · جبرانی",
+          time: m.time,
+          end: m.end,
+        })),
+    ),
+  ];
   const sessions = data.sessions.filter((s) => s.date === today());
   const latest = [...data.students.filter((s) => !s.deleted)]
     .reverse()
@@ -65,6 +85,12 @@ export function Dashboard({
   ];
   return (
     <div className="public-dashboard" data-testid="public-dashboard">
+      {holiday && (
+        <p className="form-note">
+          امروز تعطیلی آموزشگاه است: {holiday.title}. جلسات جبرانی را بررسی
+          کنید.
+        </p>
+      )}
       <div className="stats">
         {stats.map(({ title, value, note, Icon, color, target }) => (
           <button

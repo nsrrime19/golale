@@ -1,5 +1,9 @@
 export type Installment = { id: string; amount: number; due: string };
 export type Student = {
+  fatherName?: string;
+  discount?: number;
+  originalTuition?: number;
+  documentsReceived?: boolean;
   deleted?: boolean;
   installments?: Installment[];
   id: string;
@@ -33,7 +37,20 @@ export type Teacher = {
   address?: string;
   notes?: string;
 };
+export type ClassSlot = { day: string; time: string; end: string };
+export type Makeup = {
+  id: string;
+  originalDate: string;
+  date: string;
+  time: string;
+  end: string;
+  note: string;
+};
+export type Holiday = { date: string; title: string };
 export type Classroom = {
+  slots?: ClassSlot[];
+  notes?: string;
+  makeups?: Makeup[];
   id: string;
   name: string;
   courseId: string;
@@ -45,9 +62,10 @@ export type Classroom = {
   sessions: number;
 };
 export type Transaction = {
+  reverses?: string;
   installmentId?: string;
   id: string;
-  kind: "income" | "teacher" | "expense";
+  kind: "income" | "teacher" | "expense" | "reversal";
   studentId: string;
   teacherId: string;
   amount: number;
@@ -62,6 +80,7 @@ export type Session = {
   marks: Record<string, string>;
 };
 export type Data = {
+  holidays?: Holiday[];
   version: 2;
   students: Student[];
   courses: Course[];
@@ -94,17 +113,24 @@ export const emptyData = (): Data => ({
   sessions: [],
   demo: false,
 });
+export const effectiveAmount = (d: Data, t: Transaction) =>
+  t.kind === "reversal"
+    ? 0
+    : t.amount -
+      d.transactions
+        .filter((r) => r.kind === "reversal" && r.reverses === t.id)
+        .reduce((n, r) => n + r.amount, 0);
 export const paid = (d: Data, id: string) =>
   d.transactions
     .filter((t) => t.kind === "income" && t.studentId === id)
-    .reduce((s, t) => s + t.amount, 0);
+    .reduce((n, t) => n + effectiveAmount(d, t), 0);
 export const balance = (d: Data, s: Student) =>
   Math.max(0, s.tuition - paid(d, s.id));
 export const totals = (d: Data) => {
-  const sum = (k: string) =>
+  const sum = (kind: string) =>
     d.transactions
-      .filter((t) => t.kind === k)
-      .reduce((s, t) => s + t.amount, 0);
+      .filter((t) => t.kind === kind)
+      .reduce((n, t) => n + effectiveAmount(d, t), 0);
   return {
     income: sum("income"),
     expense: sum("expense"),
@@ -112,9 +138,24 @@ export const totals = (d: Data) => {
     net: sum("income") - sum("expense") - sum("teacher"),
     debt: d.students
       .filter((s) => !s.deleted)
-      .reduce((s, x) => s + balance(d, x), 0),
+      .reduce((n, s) => n + balance(d, s), 0),
   };
 };
+export function classSlot(
+  c: Pick<Classroom, "slots" | "time" | "end">,
+  day: string,
+) {
+  return (
+    c.slots?.find((s) => s.day === day) || { day, time: c.time, end: c.end }
+  );
+}
+export const scheduleLabel = (c: Classroom) =>
+  c.days
+    .map((day) => {
+      const slot = classSlot(c, day);
+      return `${day} ${slot.time} تا ${slot.end}`;
+    })
+    .join(" · ");
 export function demoData(): Data {
   const d = emptyData();
   d.demo = true;
@@ -284,7 +325,8 @@ export function validData(x: unknown): x is Data {
       typeof n === "number" && Number.isSafeInteger(n) && n >= min;
     const date = (s: string) =>
       /^\d{4}-\d{2}-\d{2}$/.test(s) &&
-      Number.isFinite(Date.parse(s + "T12:00:00Z"));
+      Number.isFinite(Date.parse(s + "T12:00:00Z")) &&
+      new Date(s + "T12:00:00Z").toISOString().slice(0, 10) === s;
     const unique = (list: { id: string }[]) =>
       new Set(list.map((o) => o.id)).size === list.length &&
       list.every((o) => o.id.length > 0);
@@ -308,7 +350,7 @@ export function validData(x: unknown): x is Data {
             (Array.isArray(s.installments) &&
               s.plan === "installment" &&
               s.installments.length >= 1 &&
-              s.installments.length <= 60 &&
+              s.installments.length <= 61 &&
               unique(s.installments) &&
               s.installments.every(
                 (i) =>
@@ -320,6 +362,15 @@ export function validData(x: unknown): x is Data {
               s.installments.every(
                 (i, index, list) => !index || i.due >= list[index - 1].due,
               ))) &&
+          (s.originalTuition === undefined ||
+            (integer(s.originalTuition) && s.originalTuition >= s.tuition)) &&
+          (s.fatherName === undefined || typeof s.fatherName === "string") &&
+          (s.documentsReceived === undefined ||
+            typeof s.documentsReceived === "boolean") &&
+          (s.discount === undefined ||
+            (integer(s.discount) &&
+              integer(s.originalTuition) &&
+              s.originalTuition! - s.discount === s.tuition)) &&
           integer(s.tuition) &&
           ["cash", "installment"].includes(s.plan) &&
           date(s.joined) &&
@@ -360,9 +411,42 @@ export function validData(x: unknown): x is Data {
             "end",
             "start",
           ]) &&
+          (c.notes === undefined || typeof c.notes === "string") &&
+          (c.slots === undefined ||
+            (Array.isArray(c.slots) &&
+              c.slots.length === c.days.length &&
+              new Set(c.slots.map((s) => s.day)).size === c.slots.length &&
+              c.slots.every(
+                (s) =>
+                  c.days.includes(s.day) &&
+                  /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s.time) &&
+                  /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s.end) &&
+                  s.time < s.end,
+              ))) &&
+          (c.makeups === undefined ||
+            (Array.isArray(c.makeups) &&
+              unique(c.makeups) &&
+              c.makeups.every(
+                (m) =>
+                  strings(m, [
+                    "id",
+                    "originalDate",
+                    "date",
+                    "time",
+                    "end",
+                    "note",
+                  ]) &&
+                  date(m.originalDate) &&
+                  date(m.date) &&
+                  /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(m.time) &&
+                  /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(m.end) &&
+                  m.time < m.end,
+              ))) &&
           validClassDays(c.days) &&
           date(c.start) &&
           integer(c.sessions, 1) &&
+          /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(c.time) &&
+          /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(c.end) &&
           c.time < c.end,
       )
     )
@@ -379,7 +463,7 @@ export function validData(x: unknown): x is Data {
             "note",
             "method",
           ]) &&
-          ["income", "expense", "teacher"].includes(t.kind) &&
+          ["income", "expense", "teacher", "reversal"].includes(t.kind) &&
           (t.installmentId === undefined ||
             (typeof t.installmentId === "string" &&
               t.kind === "income" &&
@@ -408,6 +492,30 @@ export function validData(x: unknown): x is Data {
     )
       return false;
     if (!arrays.every((k) => unique(d[k]))) return false;
+    if (
+      d.holidays !== undefined &&
+      (!Array.isArray(d.holidays) ||
+        new Set(d.holidays.map((h) => h.date)).size !== d.holidays.length ||
+        !d.holidays.every((h) => strings(h, ["date", "title"]) && date(h.date)))
+    )
+      return false;
+    if (
+      !d.transactions.every((t) =>
+        t.kind !== "reversal"
+          ? t.reverses === undefined && effectiveAmount(d, t) >= 0
+          : typeof t.reverses === "string" &&
+            !!t.note.trim() &&
+            d.transactions.some(
+              (original) =>
+                original.id === t.reverses &&
+                original.kind !== "reversal" &&
+                t.studentId === original.studentId &&
+                t.teacherId === original.teacherId &&
+                t.date >= original.date,
+            ),
+      )
+    )
+      return false;
     const exists = (list: { id: string }[], id: string) =>
       list.some((o) => o.id === id);
     return (
@@ -435,7 +543,7 @@ export function validData(x: unknown): x is Data {
                       t.studentId === s.id &&
                       t.installmentId === i.id,
                   )
-                  .reduce((n, t) => n + t.amount, 0) <= i.amount,
+                  .reduce((n, t) => n + effectiveAmount(d, t), 0) <= i.amount,
             )),
       ) &&
       d.transactions.every(
@@ -476,14 +584,16 @@ export function classOnDay(c: Pick<Classroom, "days">, day: string): boolean {
   return c.days.includes(day);
 }
 export function classesOverlap(
-  a: Pick<Classroom, "days" | "teacherId" | "time" | "end">,
-  b: Pick<Classroom, "days" | "teacherId" | "time" | "end">,
+  a: Pick<Classroom, "days" | "teacherId" | "time" | "end" | "slots">,
+  b: Pick<Classroom, "days" | "teacherId" | "time" | "end" | "slots">,
 ): boolean {
   return (
     a.teacherId === b.teacherId &&
-    a.days.some((day) => b.days.includes(day)) &&
-    a.time < b.end &&
-    b.time < a.end
+    a.days.some((day) => {
+      const x = classSlot(a, day),
+        y = classSlot(b, day);
+      return b.days.includes(day) && x.time < y.end && y.time < x.end;
+    })
   );
 }
 /** Read v1 snapshots without mutating or overwriting them; next save writes v2. */

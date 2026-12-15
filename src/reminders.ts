@@ -1,5 +1,5 @@
 import { nextDue } from "./records";
-import { type Data, balance, weekdays } from "./model";
+import { type Data, balance, weekdays, classSlot } from "./model";
 import { classProgress } from "./teacherProgress";
 export type Reminder = { id: number; at: number; title: string; body: string };
 export function reminderId(key: string): number {
@@ -20,10 +20,14 @@ export function upcomingReminders(data: Data, now = new Date()): Reminder[] {
       if (
         c.start > iso ||
         !c.days.includes(weekday) ||
+        data.holidays?.some((h) => h.date === iso) ||
+        c.makeups?.some((m) => m.originalDate === iso) ||
         classProgress(data, c, iso).status === "completed"
       )
         continue;
-      const at = new Date(`${iso}T${c.time}:00+03:30`).getTime() - 15 * 60000;
+      const at =
+        new Date(`${iso}T${classSlot(c, weekday).time}:00+03:30`).getTime() -
+        15 * 60000;
       if (at >= new Date(date + "T00:00:00+03:30").getTime())
         reminders.push({
           id: reminderId(`class:${c.id}:${iso}`),
@@ -32,6 +36,16 @@ export function upcomingReminders(data: Data, now = new Date()): Reminder[] {
           body: "تا شروع یکی از کلاس‌ها ۱۵ دقیقه باقی است. برنامه آموزشگاه را بررسی کنید.",
         });
     }
+    if (!data.holidays?.some((h) => h.date === iso))
+      for (const c of data.classes)
+        for (const m of c.makeups || [])
+          if (m.date === iso)
+            reminders.push({
+              id: reminderId(`makeup:${m.id}`),
+              at: new Date(`${iso}T${m.time}:00+03:30`).getTime() - 15 * 60000,
+              title: "گلاله · جلسه جبرانی",
+              body: "تا شروع جلسهٔ جبرانی ۱۵ دقیقه باقی است؛ برنامهٔ کلاس را بررسی کنید.",
+            });
     if (
       data.students.some(
         (s) =>

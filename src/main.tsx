@@ -1,7 +1,21 @@
+import { PaymentTerms, readTerms } from "./PaymentTerms";
+import { EnrollmentReceipt } from "./EnrollmentReceipt";
+import { AcademyCalendar, ClassNotes, weekdayFor } from "./AcademyCalendar";
+import { Cashbooks, ReversalForm, CancellationForm } from "./FinancePanels";
+import {
+  cancelEnrollment,
+  reversePayment,
+  cashbook,
+  cashFlow,
+} from "./finance";
+import {
+  DocumentsSettings,
+  prepareDocuments,
+  windowsDocuments,
+} from "./Documents";
 import { RecordEditor } from "./RecordEditor";
 import { InstallmentPanel, InstallmentPayment } from "./InstallmentPanel";
 import {
-  createInstallments,
   installmentStatus,
   recordInstallment,
   editStudent,
@@ -56,6 +70,9 @@ import "@fontsource/vazirmatn/800.css";
 import {
   type Data,
   type Student,
+  classSlot,
+  scheduleLabel,
+  effectiveAmount,
   today,
   uid,
   num,
@@ -94,6 +111,7 @@ const nav = [
   ["attendance", "حضور و غیاب", ClipboardCheck],
   ["finance", "امور مالی", Wallet],
   ["reports", "گزارش‌ها", ChartNoAxesCombined],
+  ["calendar", "تقویم آموزشگاه", CalendarDays],
 ] as const;
 const Field = ({
   label,
@@ -116,6 +134,10 @@ function App({
   repository: Repository;
 }) {
   const [data, setData] = useState<Data>(initialData),
+    [registrationCourse, setRegistrationCourse] = useState(""),
+    [registrationPlan, setRegistrationPlan] = useState("installment"),
+    [classNotesId, setClassNotesId] = useState(""),
+    [reversalId, setReversalId] = useState(""),
     [installmentId, setInstallmentId] = useState(""),
     [editingClassId, setEditingClassId] = useState(""),
     [teacherProfileId, setTeacherProfileId] = useState(""),
@@ -245,6 +267,10 @@ function App({
     setToast("");
   };
   const open = (m: string) => {
+    if (m === "student") {
+      setRegistrationCourse("");
+      setRegistrationPlan("installment");
+    }
     if (m !== "editclass") setEditingClassId("");
     setError("");
     setModal(m);
@@ -344,11 +370,13 @@ function App({
             ? "دریافت"
             : t.kind === "teacher"
               ? "پرداخت استاد"
-              : "هزینه",
+              : t.kind === "reversal"
+                ? "برگشت / اصلاح"
+                : "هزینه",
           student(t.studentId)?.name ||
             teacher(t.teacherId)?.name ||
             "آموزشگاه",
-          t.amount,
+          cashFlow(data, t),
           t.note,
         ]),
       ]);
@@ -421,41 +449,38 @@ function App({
         setError("کلاس انتخاب‌شده به این رشته تعلق ندارد.");
         return;
       }
-      const tuition = get("plan") === "cash" ? c.cash : c.installment;
-      const count = amount("installments");
-      if (
-        get("plan") === "installment" &&
-        (!get("due") ||
-          !Number.isInteger(count) ||
-          count < 1 ||
-          count > 60 ||
-          tuition < count)
-      ) {
-        setError("تعداد اقساط و سررسید اولین قسط را مشخص کنید.");
-        return;
-      }
-      let installments;
+      let terms;
       try {
-        if (get("plan") === "installment")
-          installments = createInstallments(tuition, count, get("due"));
+        terms = readTerms(f, get("plan") === "cash" ? c.cash : c.installment);
       } catch (e) {
         setError((e as Error).message);
         return;
       }
+      const { upfront, ...contract } = terms;
       d.students.push({
-        installments,
+        ...contract,
+        fatherName: get("fatherName"),
+        documentsReceived: f.get("documentsReceived") === "on",
         id,
         name: get("name"),
         nationalId,
         phone,
         courseId: c.id,
         classId: get("classId"),
-        plan: get("plan"),
-        tuition,
         joined: today(),
-        due: get("due"),
         notes: get("notes"),
       });
+      if (upfront > 0)
+        d.transactions.push({
+          id: uid(),
+          kind: "income",
+          studentId: id,
+          teacherId: "",
+          amount: upfront,
+          date: today(),
+          note: "پیش‌پرداخت هنگام ثبت‌نام",
+          method: "ثبت هنگام ثبت‌نام",
+        });
     } else if (modal === "assignment") {
       const s = d.students.find((s) => s.id === selected?.id);
       if (!s) return;
@@ -505,7 +530,22 @@ function App({
         setError("ساعت پایان باید بعد از ساعت شروع باشد.");
         return;
       }
+      const slots = orderedDays.map((day) => {
+        const index = weekdays.indexOf(day);
+        return {
+          day,
+          time: get(`slot-time-${index}`) || get("time"),
+          end: get(`slot-end-${index}`) || get("end"),
+        };
+      });
+      if (slots.some((slot) => slot.time >= slot.end)) {
+        setError("ساعت پایان هر روز باید بعد از ساعت شروع همان روز باشد.");
+        return;
+      }
       const classroom = {
+        slots,
+        notes: get("notes"),
+        makeups: editingClass?.makeups,
         id: modal === "editclass" ? editingClassId : id,
         name: get("name"),
         courseId: get("courseId"),
@@ -543,6 +583,10 @@ function App({
         );
       } else d.classes.push(classroom);
     } else if (["payment", "expense", "teacherpay"].includes(modal)) {
+      if (!get("date") || get("date") > today()) {
+        setError("تاریخ پرداخت باید امروز یا قبل از آن باشد.");
+        return;
+      }
       const a = amount("amount");
       if (!Number.isSafeInteger(a) || a <= 0) {
         setError("مبلغ باید عدد صحیح و بیشتر از صفر باشد.");
@@ -572,12 +616,28 @@ function App({
       });
     }
     if (await persist(d)) {
-      setModal("");
+      if (modal === "student") {
+        const registered = d.students.find((s) => s.id === id)!;
+        setSelected(registered);
+        setModal("enrollmentreceipt");
+        try {
+          await prepareDocuments(registered.id, registered.name);
+        } catch {
+          notify(
+            "ثبت‌نام ذخیره شد؛ پوشه مدارک ساخته نشد. مسیر را بررسی و از پرونده دوباره تلاش کنید.",
+          );
+          return;
+        }
+      } else setModal("");
       notify("اطلاعات با موفقیت ذخیره شد");
     }
   }
   async function removeRecord(kind: "student" | "teacher", id: string) {
     if (saving.current) return;
+    if (kind === "student") {
+      setModal("cancelenrollment");
+      return;
+    }
     if (
       !(await confirmAction(
         "این پرونده از فهرست حذف شود؟ سوابق پرداخت و حضور و غیاب حفظ می‌شوند و حذف پرونده دریافتی‌های قبلی را تغییر نمی‌دهد.",
@@ -614,7 +674,12 @@ function App({
       />
     );
   const courseSelect = (
-    <select name="courseId" required defaultValue="">
+    <select
+      name="courseId"
+      required
+      value={registrationCourse}
+      onChange={(e) => setRegistrationCourse(e.target.value)}
+    >
       <option value="" disabled>
         انتخاب رشته
       </option>
@@ -668,6 +733,13 @@ function App({
                     <div>
                       <b>{s.name}</b>
                       <small>{s.phone || "اطلاعات نمایشی"}</small>
+                      <small
+                        className={
+                          s.documentsReceived ? "positive" : "negative"
+                        }
+                      >
+                        {s.documentsReceived ? "مدارک تحویل شده" : "مدارک ناقص"}
+                      </small>
                     </div>
                   </div>
                 </td>
@@ -757,7 +829,9 @@ function App({
                           ? "دریافت شهریه"
                           : t.kind === "teacher"
                             ? "پرداخت به استاد"
-                            : "هزینه آموزشگاه"}
+                            : t.kind === "reversal"
+                              ? "برگشت / اصلاح با حفظ رسید"
+                              : "هزینه آموزشگاه"}
                       </small>
                     </div>
                   </div>
@@ -768,8 +842,10 @@ function App({
                     "آموزشگاه"}
                 </td>
                 <td>{dateFa(t.date)}</td>
-                <td className={t.kind === "income" ? "positive" : "negative"}>
-                  {t.kind === "income" ? "+" : "−"} {num(t.amount)}
+                <td
+                  className={cashFlow(data, t) >= 0 ? "positive" : "negative"}
+                >
+                  {cashFlow(data, t) >= 0 ? "+" : "−"} {num(t.amount)}
                 </td>
                 <td>{t.method}</td>
                 <td>
@@ -782,6 +858,17 @@ function App({
                   >
                     <Printer size={16} />
                   </button>
+                  {t.kind !== "reversal" && effectiveAmount(data, t) > 0 && (
+                    <button
+                      className="text-btn"
+                      onClick={() => {
+                        setReversalId(t.id);
+                        open("reversal");
+                      }}
+                    >
+                      اصلاح / برگشت
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -1158,7 +1245,7 @@ function App({
                           .filter(
                             (x) => x.kind === "teacher" && x.teacherId === t.id,
                           )
-                          .reduce((s, x) => s + x.amount, 0),
+                          .reduce((s, x) => s + effectiveAmount(data, x), 0),
                       )}
                     </b>
                   </div>
@@ -1213,12 +1300,33 @@ function App({
                   </button>
                   <div className="class-detail">
                     <span className="class-days-summary">
-                      {c.days.join("، ")}
-                    </span>
-                    <span dir="ltr">
-                      {c.time} – {c.end}
+                      {scheduleLabel(c)}
                     </span>
                   </div>
+                  <p className="muted">{c.notes}</p>
+                  {data.holidays
+                    ?.filter(
+                      (h) =>
+                        h.date >= c.start &&
+                        c.days.includes(weekdayFor(h.date)),
+                    )
+                    .map((h) => (
+                      <p key={h.date} className="form-note">
+                        جلسهٔ {dateFa(h.date)} در تعطیلی {h.title} است
+                        {c.makeups?.find((m) => m.originalDate === h.date)
+                          ? `؛ جبرانی: ${dateFa(c.makeups.find((m) => m.originalDate === h.date)!.date)}`
+                          : "؛ جبرانی تعیین نشده"}
+                      </p>
+                    ))}
+                  <button
+                    className="text-btn"
+                    onClick={() => {
+                      setClassNotesId(c.id);
+                      open("classnotes");
+                    }}
+                  >
+                    تعطیلی، توضیحات و جلسه جبرانی
+                  </button>
                   <div className="price-row">
                     <span>شروع دوره</span>
                     <b>{dateFa(c.start)}</b>
@@ -1301,6 +1409,13 @@ function App({
                 </Field>
                 <span className="muted">{dateFa(sessionDate)}</span>
               </div>
+              {data.holidays?.some((h) => h.date === sessionDate) && (
+                <p className="form-note">
+                  این تاریخ تعطیل ثبت شده است:{" "}
+                  {data.holidays.find((h) => h.date === sessionDate)?.title}.
+                  پیش از ثبت حضور، جلسهٔ اصلی یا جبرانی را بررسی کنید.
+                </p>
+              )}
               {classFilter ? (
                 <>
                   <div className="table-scroll">
@@ -1411,9 +1526,13 @@ function App({
               </div>
             </section>
           )}
+          {page === "calendar" && (
+            <AcademyCalendar data={data} save={persist} busy={busy} />
+          )}
           {page === "finance" && (
             <>
               <StatCards />
+              <Cashbooks data={data} />
               <div className="finance-actions">
                 <button className="btn primary" onClick={() => open("payment")}>
                   <Plus size={17} />
@@ -1476,20 +1595,12 @@ function App({
                 <div className="period-total">
                   دریافتی این بازه:{" "}
                   <b>
-                    {money(
-                      filteredTransactions
-                        .filter((t) => t.kind === "income")
-                        .reduce((s, t) => s + t.amount, 0),
-                    )}
+                    {money(cashbook(data, from || "0000", to || "9999").income)}
                   </b>
                   <span>
                     پرداختی:{" "}
                     <b>
-                      {money(
-                        filteredTransactions
-                          .filter((t) => t.kind !== "income")
-                          .reduce((s, t) => s + t.amount, 0),
-                      )}
+                      {money(cashbook(data, from || "0000", to || "9999").out)}
                     </b>
                   </span>
                 </div>
@@ -1500,7 +1611,12 @@ function App({
           <div className="cloud-settings" hidden={page !== "settings"}>
             <CloudPanel sync={cloudSync} />
           </div>
-          {page === "settings" && <BiometricSettings />}
+          {page === "settings" && (
+            <>
+              <BiometricSettings />
+              <DocumentsSettings />
+            </>
+          )}
           <NotificationSettings data={data} visible={page === "settings"} />
           {page === "settings" && (
             <div className="settings-grid">
@@ -1612,6 +1728,11 @@ function App({
                     expense: "ثبت هزینه آموزشگاه",
                     teacherpay: "پرداخت به استاد",
                     profile: "پرونده هنرجو",
+                    enrollmentreceipt: "رسید ثبت‌نام",
+                    agreement: "تعهد اقساط",
+                    classnotes: "جلسه جبرانی",
+                    reversal: "اصلاح پرداخت",
+                    cancelenrollment: "لغو ثبت‌نام",
                     editstudent: "ویرایش پرونده هنرجو",
                     editteacher: "ویرایش پرونده استاد",
                     installmentpayment: "ثبت دریافت قسط",
@@ -1628,7 +1749,70 @@ function App({
                 <X size={21} />
               </button>
             </div>
-            {modal === "deletedrecords" ? (
+            {(modal === "enrollmentreceipt" || modal === "agreement") &&
+            selected ? (
+              <EnrollmentReceipt
+                data={data}
+                student={data.students.find((s) => s.id === selected.id)!}
+                agreement={modal === "agreement"}
+              />
+            ) : modal === "classnotes" ? (
+              <ClassNotes
+                data={data}
+                classroom={data.classes.find((c) => c.id === classNotesId)!}
+                busy={busy}
+                save={async (next) =>
+                  persist({
+                    ...currentData.current,
+                    classes: currentData.current.classes.map((c) =>
+                      c.id === next.id ? next : c,
+                    ),
+                  })
+                }
+              />
+            ) : modal === "reversal" ? (
+              <ReversalForm
+                data={data}
+                transaction={data.transactions.find(
+                  (t) => t.id === reversalId,
+                )!}
+                busy={busy}
+                save={async (amount, reason, date) => {
+                  if (
+                    await persist(
+                      reversePayment(
+                        currentData.current,
+                        reversalId,
+                        amount,
+                        reason,
+                        date,
+                      ),
+                    )
+                  )
+                    setModal("");
+                }}
+              />
+            ) : modal === "cancelenrollment" && selected ? (
+              <CancellationForm
+                amount={paid(data, selected.id)}
+                busy={busy}
+                save={async (reason) => {
+                  if (
+                    await persist(
+                      cancelEnrollment(
+                        currentData.current,
+                        selected.id,
+                        reason,
+                      ),
+                    )
+                  ) {
+                    setModal("");
+                    setSelected(null);
+                    notify("ثبت‌نام لغو و کسر مبلغ ثبت شد");
+                  }
+                }}
+              />
+            ) : modal === "deletedrecords" ? (
               <div>
                 {[
                   ...data.students
@@ -1774,6 +1958,15 @@ function App({
                   <div>
                     <h2>{selected.name}</h2>
                     <p>{course(selected.courseId)?.name}</p>
+                    <p>
+                      {data.classes.find((c) => c.id === selected.classId)
+                        ? scheduleLabel(
+                            data.classes.find(
+                              (c) => c.id === selected.classId,
+                            )!,
+                          )
+                        : "کلاس تعیین نشده"}
+                    </p>
                   </div>
                   <span className="badge success">
                     {selected.plan === "cash"
@@ -1782,6 +1975,22 @@ function App({
                   </span>
                 </div>
                 <div className="profile-info">
+                  <span>
+                    نام پدر<b>{selected.fatherName || "—"}</b>
+                  </span>
+                  <span>
+                    مدارک
+                    <b>
+                      {selected.documentsReceived ? "تحویل شده" : "تحویل نشده"}
+                    </b>
+                  </span>
+                  <span>
+                    شهریه اصلی
+                    <b>{money(selected.originalTuition ?? selected.tuition)}</b>
+                  </span>
+                  <span>
+                    تخفیف<b>{money(selected.discount || 0)}</b>
+                  </span>
                   <span>
                     کد ملی<b>{selected.nationalId || "—"}</b>
                   </span>
@@ -1823,6 +2032,38 @@ function App({
                     open("installmentpayment");
                   }}
                 />
+                <div className="settings-buttons">
+                  <button
+                    className="btn secondary"
+                    onClick={() => open("enrollmentreceipt")}
+                  >
+                    چاپ رسید ثبت‌نام
+                  </button>
+                  <button
+                    className="btn secondary"
+                    onClick={() => open("agreement")}
+                  >
+                    چاپ تعهد اقساط
+                  </button>
+                  {windowsDocuments() && (
+                    <button
+                      className="btn secondary"
+                      onClick={async () => {
+                        try {
+                          await prepareDocuments(
+                            selected.id,
+                            selected.name,
+                            true,
+                          );
+                        } catch (e) {
+                          notify((e as Error).message);
+                        }
+                      }}
+                    >
+                      باز کردن پوشه مدارک
+                    </button>
+                  )}
+                </div>
                 <h3>سوابق پرداخت</h3>
                 {data.transactions
                   .filter((t) => t.studentId === selected.id)
@@ -1831,7 +2072,14 @@ function App({
                       <span>
                         {dateFa(t.date)} · {t.method}
                       </span>
-                      <b className="positive">{money(t.amount)}</b>
+                      <b
+                        className={
+                          t.kind === "reversal" ? "negative" : "positive"
+                        }
+                      >
+                        {t.kind === "reversal" ? "برگشت: " : ""}
+                        {money(t.amount)}
+                      </b>
                     </div>
                   ))}
                 <h3>سوابق حضور و غیاب</h3>
@@ -1870,7 +2118,12 @@ function App({
                     <Flower2 size={35} />
                     <h2>آموزشگاه گلاله</h2>
                     <h3>
-                      رسید {t.kind === "income" ? "دریافت وجه" : "پرداخت وجه"}
+                      رسید{" "}
+                      {t.kind === "reversal"
+                        ? "اصلاح / برگشت وجه"
+                        : t.kind === "income"
+                          ? "دریافت وجه"
+                          : "پرداخت وجه"}
                     </h3>
                     <p>
                       {student(t.studentId)?.name ||
@@ -1883,6 +2136,7 @@ function App({
                     </p>
                     <p>{t.note}</p>
                     <small>شناسه تراکنش: {t.id}</small>
+                    {t.kind === "reversal" && <p>اصلاح رسید: {t.reverses}</p>}
                     <button
                       className="btn primary full"
                       onClick={() => window.print()}
@@ -1899,6 +2153,9 @@ function App({
                   {modal === "student" && (
                     <>
                       <Field label="نام و نام خانوادگی">{input("name")}</Field>
+                      <Field label="نام پدر">
+                        {input("fatherName", "text", false)}
+                      </Field>
                       <Field label="کد ملی">
                         {input("nationalId", "text", true, "۱۰ رقم")}
                       </Field>
@@ -1906,43 +2163,41 @@ function App({
                         {input("phone", "tel", true, "09xxxxxxxxx")}
                       </Field>
                       <Field label="رشته آموزشی">{courseSelect}</Field>
-                      <Field label="شیوه پرداخت">
-                        <select name="plan" defaultValue="installment">
-                          <option value="cash">نقدی · مبلغ نقدی دوره</option>
-                          <option value="installment">
-                            اقساطی · مبلغ اقساطی دوره
-                          </option>
-                        </select>
-                      </Field>
-                      <Field label="کلاس (اختیاری)">
-                        <select name="classId" defaultValue="">
+                      <Field label="کلاس">
+                        <select
+                          name="classId"
+                          key={registrationCourse}
+                          defaultValue=""
+                          disabled={!registrationCourse}
+                        >
                           <option value="">بعداً تعیین می‌کنم</option>
-                          {data.classes.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
-                            </option>
-                          ))}
+                          {data.classes
+                            .filter((c) => c.courseId === registrationCourse)
+                            .map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name} · {scheduleLabel(c)}
+                              </option>
+                            ))}
                         </select>
                       </Field>
-                      <Field label="تعداد اقساط توافقی">
-                        <input
-                          name="installments"
-                          type="number"
-                          min="1"
-                          max="60"
-                          defaultValue="3"
-                        />
-                      </Field>
-                      <Field label="سررسید اولین / پرداخت بعدی">
-                        {input("due", "date", false)}
+                      <PaymentTerms
+                        key={registrationCourse}
+                        base={
+                          course(registrationCourse)?.[
+                            registrationPlan === "cash" ? "cash" : "installment"
+                          ] || 0
+                        }
+                        onPlanChange={setRegistrationPlan}
+                      />
+                      <Field label="وضعیت مدارک">
+                        <label>
+                          <input type="checkbox" name="documentsReceived" />{" "}
+                          مدارک تحویل شده است
+                        </label>
                       </Field>
                       <Field label="توضیحات">
                         {input("notes", "text", false)}
                       </Field>
-                      <p className="form-note">
-                        اقساط به‌صورت ماهانه و مساوی تنظیم می‌شوند. فقط
-                        پرداخت‌های ثبت‌شده به جمع دریافتی اضافه می‌شوند.
-                      </p>
                     </>
                   )}
                   {modal === "assignment" && (
@@ -2038,7 +2293,18 @@ function App({
                           ))}
                         </select>
                       </Field>
-                      <WeekdayPicker defaultDays={editingClass?.days} />
+                      <WeekdayPicker
+                        defaultDays={editingClass?.days}
+                        slots={editingClass?.slots}
+                      />
+                      <Field label="توضیحات کلاس">
+                        {
+                          <input
+                            name="notes"
+                            defaultValue={editingClass?.notes || ""}
+                          />
+                        }
+                      </Field>
                       <Field label="ساعت شروع">
                         <input
                           name="time"

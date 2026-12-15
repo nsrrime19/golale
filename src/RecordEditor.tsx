@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { type Data, type Student, type Teacher } from "./model";
-import { PersianDateInput } from "./PersianDateInput";
-import { createInstallments } from "./records";
-
+import { PaymentTerms, readTerms } from "./PaymentTerms";
 type Props = {
   data: Data;
   student?: Student;
@@ -21,16 +19,9 @@ export function RecordEditor({
 }: Props) {
   const entity = student || teacher!;
   const [error, setError] = useState("");
-  const [plan, setPlan] = useState(student?.plan || "cash");
   const [courseId, setCourseId] = useState(student?.courseId || "");
-  const [tuition, setTuition] = useState(student?.tuition || 0);
-  const [count, setCount] = useState(
-    student?.installments?.length ||
-      Number(student?.notes.match(/تعداد اقساط توافقی: (\d+)/)?.[1]) ||
-      3,
-  );
-  const [due, setDue] = useState(
-    student?.installments?.[0]?.due || student?.due || "",
+  const [base, setBase] = useState(
+    student?.originalTuition ?? student?.tuition ?? 0,
   );
   const field = (
     label: string,
@@ -52,41 +43,32 @@ export function RecordEditor({
         setError("");
         const f = new FormData(e.currentTarget);
         const get = (key: string) => String(f.get(key) || "").trim();
-        const digits = (value: string) =>
-          value.replace(/[۰-۹]/g, (n) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(n)));
+        const digits = (v: string) =>
+          v.replace(/[۰-۹]/g, (n) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(n)));
         try {
           if (student) {
-            const nationalId = digits(get("nationalId"));
-            const phone = digits(get("phone"));
+            const nationalId = digits(get("nationalId")),
+              phone = digits(get("phone"));
             if (!/^\d{10}$/.test(nationalId) || !/^09\d{9}$/.test(phone))
               throw Error("کد ملی ۱۰ رقمی و شماره موبایل معتبر وارد کنید.");
-            if (!Number.isSafeInteger(tuition) || tuition < 1)
-              throw Error("شهریه معتبر وارد کنید.");
+            const { upfront: _, ...terms } = readTerms(f, base);
             const reset =
-              plan !== student.plan ||
-              tuition !== student.tuition ||
-              (plan === "installment" &&
-                (count !== student.installments?.length ||
-                  due !== student.installments?.[0]?.due));
-            const installments =
-              plan === "installment"
-                ? reset
-                  ? createInstallments(tuition, count, due)
-                  : student.installments
-                : undefined;
+              JSON.stringify(terms.installments) !==
+                JSON.stringify(student.installments) ||
+              terms.plan !== student.plan ||
+              terms.tuition !== student.tuition;
             await saveStudent(
               {
                 ...student,
+                ...terms,
                 name: get("name"),
+                fatherName: get("fatherName"),
                 nationalId,
                 phone,
                 notes: get("notes"),
                 courseId,
                 classId: get("classId"),
-                plan,
-                tuition,
-                due: plan === "installment" ? due : "",
-                installments,
+                documentsReceived: f.get("documentsReceived") === "on",
               },
               reset,
             );
@@ -108,6 +90,7 @@ export function RecordEditor({
     >
       <div className="form-grid">
         {field("نام و نام خانوادگی", "name", entity.name, true)}
+        {student && field("نام پدر", "fatherName", student.fatherName || "")}
         {field("شماره تماس", "phone", entity.phone, Boolean(student), "tel")}
         {field(
           "کد ملی",
@@ -161,55 +144,32 @@ export function RecordEditor({
               </select>
             </label>
             <label className="field">
-              <span>شهریه توافقی (تومان)</span>
+              <span>شهریه اصلی (تومان)</span>
               <input
-                aria-label="شهریه توافقی"
                 type="number"
+                aria-label="شهریه اصلی"
                 min="1"
-                step="1"
                 required
-                value={tuition}
-                onChange={(e) => setTuition(Number(e.target.value))}
+                value={base}
+                onChange={(e) => setBase(Number(e.target.value))}
               />
             </label>
+            <PaymentTerms base={base} student={student} />
             <label className="field">
-              <span>شیوه پرداخت</span>
-              <select value={plan} onChange={(e) => setPlan(e.target.value)}>
-                <option value="cash">نقدی</option>
-                <option value="installment">اقساطی</option>
-              </select>
+              <span>وضعیت مدارک</span>
+              <label>
+                <input
+                  type="checkbox"
+                  name="documentsReceived"
+                  defaultChecked={student.documentsReceived}
+                />{" "}
+                مدارک تحویل شده است
+              </label>
             </label>
-            {plan === "installment" && (
-              <>
-                <label className="field">
-                  <span>تعداد اقساط</span>
-                  <input
-                    type="number"
-                    aria-label="تعداد اقساط"
-                    min="1"
-                    max="60"
-                    step="1"
-                    required
-                    value={count}
-                    onChange={(e) => setCount(Number(e.target.value))}
-                  />
-                </label>
-                <label className="field">
-                  <span>سررسید اولین قسط</span>
-                  <PersianDateInput
-                    required
-                    value={due}
-                    onChange={setDue}
-                    label="سررسید اولین قسط"
-                  />
-                </label>
-                <p className="form-note">
-                  اقساط به‌صورت ماهانه و مساوی تنظیم می‌شوند. با تغییر برنامه،
-                  پرداخت‌های قبلی به‌ترتیب اقساط منظور می‌شوند؛ دریافتی جدیدی
-                  ثبت نمی‌شود.
-                </p>
-              </>
-            )}
+            <p className="form-note">
+              با تغییر برنامه اقساط، مبالغ دریافتی قبلی حفظ و به‌ترتیب سررسید
+              منظور می‌شوند. برای اصلاح دریافت واقعی از امور مالی استفاده کنید.
+            </p>
           </>
         )}
         {field("توضیحات", "notes", entity.notes || "")}

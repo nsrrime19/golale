@@ -109,8 +109,22 @@ const chooseDate = async (name, iso) => {
   }).format(new Date(iso + "T12:00:00Z"));
   await picker.getByRole("button", { name: label, exact: true }).click();
 };
+await page.locator('[name="fatherName"]').fill("پدر نمونه");
+await page.locator('[name="documentsReceived"]').check();
+await page.locator('[name="plan"]').selectOption("cash");
+if (!(await page.locator('[name="installments"]').isDisabled()))
+  throw Error("Cash plan installment controls enabled");
+await page.locator('[name="plan"]').selectOption("installment");
 await chooseDate("due", "2026-12-15");
 await page.getByRole("button", { name: "ثبت و ذخیره" }).click();
+await page
+  .getByRole("heading", { name: "رسید ثبت‌نام هنرجو", exact: true })
+  .waitFor();
+await page
+  .locator(".enrollment-receipt")
+  .getByText("پدر نمونه", { exact: true })
+  .waitFor();
+await page.getByRole("button", { name: "بستن پنجره", exact: true }).click();
 await page.getByText("هنرجوی آزمایشی", { exact: true }).waitFor();
 await page.reload();
 await page
@@ -162,6 +176,9 @@ for (const day of ["شنبه", "دوشنبه", "چهارشنبه"])
   await page.getByRole("checkbox", { name: day, exact: true }).check();
 await page.locator('[name="time"]').fill("18:00");
 await page.locator('[name="end"]').fill("19:00");
+await page.getByText("تعیین ساعت جداگانه برای هر روز", { exact: true }).click();
+await page.locator('[name="slot-time-2"]').fill("20:00");
+await page.locator('[name="slot-end-2"]').fill("21:00");
 await chooseDate("start", "2026-12-15");
 await page.locator('[name="sessions"]').fill("20");
 await page.getByRole("button", { name: "ثبت و ذخیره" }).click();
@@ -222,9 +239,17 @@ const navigate = async (text) =>
 const snapshot = () =>
   page.evaluate(() => JSON.parse(localStorage.getItem("golale-v1")));
 const income = (d) =>
-  d.transactions
-    .filter((t) => t.kind === "income")
-    .reduce((n, t) => n + t.amount, 0);
+  d.transactions.reduce(
+    (n, t) =>
+      n +
+      (t.kind === "income"
+        ? t.amount
+        : t.kind === "reversal" &&
+            d.transactions.find((x) => x.id === t.reverses)?.kind === "income"
+          ? -t.amount
+          : 0),
+    0,
+  );
 await navigate("هنرجویان");
 await page.getByText("هنرجوی آزمایشی", { exact: true }).click();
 const beforeInstallment = await snapshot();
@@ -259,11 +284,27 @@ await page.getByRole("button", { name: "ذخیره تغییرات", exact: true 
 await page
   .getByRole("heading", { name: "هنرجوی ویرایش شده", exact: true })
   .waitFor();
-page.once("dialog", (d) => d.accept());
 await page.getByRole("button", { name: "حذف هنرجو", exact: true }).click();
+await page.locator('.modal [name="reason"]').fill("انصراف آزمایشی هنرجو");
+await page
+  .getByRole("button", {
+    name: "تأیید لغو ثبت‌نام و ثبت کسر مبلغ",
+    exact: true,
+  })
+  .click();
 await page.locator(".modal").waitFor({ state: "hidden" });
-if (income(await snapshot()) !== income(afterInstallment))
-  throw Error("Deleting student removed income");
+const afterCancellation = await snapshot();
+if (
+  income(afterCancellation) !==
+  income(afterInstallment) - (1000000 + testStudent.installments[1].amount)
+)
+  throw Error("Cancellation did not reverse exact student receipts");
+if (
+  !afterCancellation.transactions.some(
+    (t) => t.kind === "reversal" && t.note.includes("انصراف آزمایشی"),
+  )
+)
+  throw Error("Cancellation reason missing from ledger");
 if (await page.getByText("هنرجوی ویرایش شده", { exact: true }).count())
   throw Error("Deleted student still listed");
 await page
@@ -312,8 +353,33 @@ if (
 await page.reload();
 await navigate("هنرجویان");
 await page.getByText("هنرجوی ویرایش شده", { exact: true }).waitFor();
-if (income(await snapshot()) !== income(afterInstallment))
-  throw Error("Receipts did not survive reload");
+if (income(await snapshot()) !== income(afterCancellation))
+  throw Error("Receipts and reversal did not survive reload");
+await navigate("امور مالی");
+await page
+  .getByRole("heading", { name: "صندوق روزانه و ماهانه", exact: true })
+  .waitFor();
+await page.getByRole("button", { name: "صندوق ماهانه", exact: true }).click();
+await navigate("تقویم آموزشگاه");
+await page
+  .getByRole("textbox", { name: "عنوان تعطیلی", exact: true })
+  .fill("تعطیلی آزمایشی");
+await page.getByRole("button", { name: "ثبت تعطیلی", exact: true }).click();
+await page.getByRole("button", { name: "حذف تعطیلی", exact: true }).waitFor();
+await page.reload();
+await navigate("تقویم آموزشگاه");
+await page.getByRole("button", { name: "حذف تعطیلی", exact: true }).waitFor();
+await page.getByRole("button", { name: "حذف تعطیلی", exact: true }).click();
+await navigate("کلاس‌ها و برنامه‌ها");
+const classCard = page
+  .locator(".class-card")
+  .filter({ hasText: "کلاس سه‌روزه آزمایشی" });
+await classCard
+  .getByRole("button", { name: "ویرایش برنامه کلاس", exact: true })
+  .click();
+await page.locator('.modal [name="notes"]').fill("توضیحات قابل ویرایش کلاس");
+await page.getByRole("button", { name: "ثبت و ذخیره", exact: true }).click();
+await page.getByText("توضیحات قابل ویرایش کلاس", { exact: true }).waitFor();
 if (errors.length) throw Error(errors.join("\n"));
 console.log(
   "PASS: desktop/mobile, registration, persistence, payment, attendance, course creation, Excel download, no runtime errors",

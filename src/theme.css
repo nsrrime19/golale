@@ -807,3 +807,83 @@ div[hidden] {
   margin-top: 6px;
   color: #657363;
 }
+
+.payment-schedule-fields {
+  grid-column: 1 / -1;
+  border: 1px solid #cbd6c6;
+  padding: 16px;
+  border-radius: 10px;
+  min-width: 0;
+}
+.payment-schedule-fields:disabled {
+  opacity: 0.45;
+}
+.payment-schedule-fields input[type="number"] {
+  max-width: 160px;
+}
+.academy-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin: 20px 0;
+}
+.academy-calendar > b {
+  text-align: center;
+  font-size: 11px;
+  padding: 8px 0;
+}
+.academy-calendar button {
+  min-height: 65px;
+  padding: 8px;
+  background: #edf0e5;
+  border: 1px solid #d9dfd0;
+  border-radius: 7px;
+}
+.academy-calendar button.holiday {
+  background: #f0ded4;
+  color: #833f30;
+}
+.academy-calendar button.selected {
+  outline: 2px solid #466d50;
+}
+.academy-calendar small {
+  display: block;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.enrollment-receipt {
+  text-align: right;
+}
+.enrollment-receipt h1,
+.enrollment-receipt h2 {
+  text-align: center;
+}
+.signature-line {
+  margin-top: 50px;
+}
+@media (max-width: 600px) {
+  .academy-calendar > b {
+    font-size: 9px;
+  }
+  .academy-calendar button {
+    min-height: 48px;
+    padding: 3px;
+  }
+}
+@media print {
+  .enrollment-receipt {
+    break-inside: auto;
+  }
+  .enrollment-receipt .profile-info {
+    grid-template-columns: 1fr 1fr;
+  }
+  .enrollment-receipt table {
+    width: 100%;
+  }
+  .enrollment-receipt tr {
+    break-inside: avoid;
+  }
+  .enrollment-receipt small {
+    color: #222;
+  }
+}

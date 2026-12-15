@@ -1,4 +1,12 @@
-import { type Data, type Student, paid, balance, uid, today } from "./model";
+import {
+  type Data,
+  type Student,
+  paid,
+  balance,
+  uid,
+  today,
+  effectiveAmount,
+} from "./model";
 import { isoToJalali, jalaliToIso, jalaaliMonthLength } from "./dates";
 export type Installment = { id: string; amount: number; due: string };
 export function createInstallments(
@@ -40,11 +48,11 @@ export function installmentStatus(d: Data, s: Student) {
   );
   let unassigned = receipts
     .filter((t) => !t.installmentId)
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + effectiveAmount(d, t), 0);
   return list.map((item) => {
     const direct = receipts
       .filter((t) => t.installmentId === item.id)
-      .reduce((sum, t) => sum + t.amount, 0);
+      .reduce((sum, t) => sum + effectiveAmount(d, t), 0);
     const allocation = Math.min(Math.max(0, item.amount - direct), unassigned);
     unassigned -= allocation;
     return {

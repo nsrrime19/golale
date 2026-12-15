@@ -1,4 +1,4 @@
-import { type Data, num, dateFa } from "./model";
+import { type Data, num, dateFa, scheduleLabel } from "./model";
 import { teacherClasses } from "./teacherProgress";
 export function TeacherProfile({ data, id }: { data: Data; id: string }) {
   const teacher = data.teachers.find((t) => t.id === id);
@@ -67,7 +67,7 @@ export function TeacherProfile({ data, id }: { data: Data; id: string }) {
           </div>
           <p>
             {data.courses.find((x) => x.id === c.courseId)?.name} ·{" "}
-            {c.days.join("، ")} · {c.time} تا {c.end}
+            {scheduleLabel(c)}
           </p>
           <p>
             شروع: {dateFa(c.start)} ·{" "}
