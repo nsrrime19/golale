@@ -16,6 +16,7 @@ env:
   CARGO_TERM_COLOR: never
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: native-${{ github.ref }}
   cancel-in-progress: false
@@ -66,9 +67,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 49549805396 --repo "$env:GITHUB_REPOSITORY" --name golale-windows-unsigned-19 --dir "$env:RUNNER_TEMP/previous-installer"
-          if ($LASTEXITCODE -ne 0) { throw 'Unable to download baseline installer' }
-          ./scripts/test-windows-upgrade.ps1 -BaselineDirectory "$env:RUNNER_TEMP/previous-installer"
+          try {
+            gh run download 49549805396 --repo "$env:GITHUB_REPOSITORY" --name golale-windows-unsigned-19 --dir "$env:RUNNER_TEMP/previous-installer"
+            if ($LASTEXITCODE -ne 0) { throw 'Unable to download baseline installer' }
+            ./scripts/test-windows-upgrade.ps1 -BaselineDirectory "$env:RUNNER_TEMP/previous-installer"
+          } catch {
+            Write-Host "::error::$($_.Exception.Message) at $($_.ScriptStackTrace)"
+            throw
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: golale-windows-unsigned-${{ github.run_number }}
