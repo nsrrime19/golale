@@ -101,7 +101,7 @@ export function CloudPanel({ sync }: { sync: CloudSync }) {
             }
           }}
         >
-          <p className="muted">
+          <p className="muted" style={{ gridColumn: "1 / -1" }}>
             پس از بستن کامل برنامه، برای اتصال آنلاین دوباره وارد شوید.
           </p>
           <label className="field">

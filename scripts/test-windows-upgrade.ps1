@@ -28,11 +28,14 @@ with sqlite3.connect(os.environ['GOLALE_UPGRADE_TEST_DB']) as db:
 if ($LASTEXITCODE -ne 0) { throw 'Failed to create SQLite fixture' }
 $before = (Get-FileHash $db).Hash
 $expectedVersion = (Get-Content 'package.json' | ConvertFrom-Json).version
-# Read the exact payload path used by makensis (the bundler may stage the EXE).
-$generated = @(Get-ChildItem 'src-tauri/target/release/nsis' -Filter *.nsi -Recurse)
-if ($generated.Count -ne 1) { throw "Expected generated NSIS script, found $($generated.Count)" }
-$sourceLine = Select-String -Path $generated[0].FullName -Pattern '^!define MAINBINARYSRCPATH "(.+)"$'
-$payload = $sourceLine.Matches[0].Groups[1].Value
+# The bundler may restore/repatch its build EXE after packaging; compare the
+# installed file to the actual compressed payload, not the mutable build output.
+$payloadDirectory = Join-Path $env:RUNNER_TEMP 'golale-expected-payload'
+& 7z x $new[0].FullName "-o$payloadDirectory" -y | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Unable to extract new NSIS payload for comparison' }
+$payloads = @(Get-ChildItem $payloadDirectory -Filter golale.exe -Recurse)
+if ($payloads.Count -ne 1) { throw "Expected one app payload, found $($payloads.Count)" }
+$payload = $payloads[0].FullName
 $expectedBinary = (Get-FileHash $payload).Hash
 
 # Upgrade, then repair/reinstall the same version, without running an uninstaller.
