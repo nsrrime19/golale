@@ -112,6 +112,10 @@ export function BiometricSettings() {
         <Fingerprint />
       </span>
       <h2>قفل ورود با اثر انگشت</h2>
+      <p className="muted">
+        برای باز کردن برنامه و بازگشت از پس‌زمینه، اثر انگشت خود را تأیید کنید.
+        اگر حسگر کار نکرد، از رمز یا الگوی قفل همین گوشی استفاده کنید.
+      </p>
 
       <p>
         <ShieldCheck size={17} />{" "}

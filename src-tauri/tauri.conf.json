@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Golale",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "identifier": "com.golale.academy",
   "build": {
     "frontendDist": "../dist",
@@ -29,7 +29,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -44,13 +46,19 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["English"]
-      }
+        "languages": [
+          "English"
+        ],
+        "template": "windows/installer.nsi"
+      },
+      "allowDowngrades": false
     }
   },
   "plugins": {
     "sql": {
-      "preload": ["sqlite:golale.db"]
+      "preload": [
+        "sqlite:golale.db"
+      ]
     }
   }
 }

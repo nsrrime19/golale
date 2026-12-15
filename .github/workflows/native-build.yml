@@ -8,6 +8,10 @@ on:
         type: choice
         options: [both, windows, android, interface]
         default: both
+      upgrade_test:
+        description: Verify Windows upgrade from the 0.2.8 installer (while baseline artifact exists)
+        type: boolean
+        default: false
 env:
   CARGO_TERM_COLOR: never
 permissions:
@@ -56,6 +60,15 @@ jobs:
       - run: npm test
       - name: Build unsigned per-user Windows installer
         run: node scripts/run-logged.mjs npm run desktop:build -- --ci
+      - name: Verify Windows upgrade and data preservation
+        if: inputs.upgrade_test
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49549805396 --repo "$env:GITHUB_REPOSITORY" --name golale-windows-unsigned-19 --dir "$env:RUNNER_TEMP/previous-installer"
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to download baseline installer' }
+          ./scripts/test-windows-upgrade.ps1 -BaselineDirectory "$env:RUNNER_TEMP/previous-installer"
       - uses: actions/upload-artifact@v4
         with:
           name: golale-windows-unsigned-${{ github.run_number }}

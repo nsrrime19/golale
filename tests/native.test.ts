@@ -71,3 +71,25 @@ test("native configuration has stable identity, restrictive CSP and no remote ca
   assert.deepEqual(config.bundle.targets, ["nsis"]);
   assert.equal(config.bundle.windows.nsis.installMode, "currentUser");
 });
+
+test("Windows upgrade uses a stable identity and in-place installer without uninstall choice", () => {
+  const config = JSON.parse(
+    readFileSync(
+      new URL("../src-tauri/tauri.conf.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.equal(config.productName, "Golale");
+  assert.equal(config.bundle.windows.allowDowngrades, false);
+  assert.equal(config.bundle.windows.nsis.template, "windows/installer.nsi");
+  const template = readFileSync(
+    new URL("../src-tauri/windows/installer.nsi", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(template, /^Page custom PageReinstall/m);
+  const init = template.split("Function .onInit")[1].split("FunctionEnd")[0];
+  assert.match(init, /StrCpy \$UpdateMode 1/);
+  assert.doesNotMatch(init, /GetOptions.*UpdateMode/);
+  assert.match(init, /Call RestorePreviousInstallLocation/);
+  assert.match(template, /CheckIfAppIsRunning/);
+});

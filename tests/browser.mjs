@@ -52,7 +52,6 @@ await page
   .waitFor();
 for (const text of [
   "ساخت حساب",
-  "ارسال اعلان آزمایشی",
   "SQLite",
   "شناسه حساب برای تأیید دسترسی",
   "آخرین ۲۰",
@@ -60,6 +59,10 @@ for (const text of [
   if (await page.locator("main").getByText(text, { exact: false }).count())
     throw Error("Technical or setup text remains: " + text);
 }
+await page
+  .getByRole("button", { name: "ارسال اعلان آزمایشی", exact: true })
+  .waitFor();
+await page.getByText("پیش از تعویض دستگاه", { exact: false }).waitFor();
 if (await page.locator(".heading-actions").count())
   throw Error("Unrelated actions in settings");
 await page.getByRole("button", { name: "خانه آموزشگاه", exact: true }).click();

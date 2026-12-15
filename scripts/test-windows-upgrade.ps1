@@ -1,0 +1,40 @@
+param([Parameter(Mandatory=$true)][string]$BaselineDirectory)
+$ErrorActionPreference = 'Stop'
+function Install-Checked([string]$Installer, [string]$Arguments) {
+  $process = Start-Process -FilePath $Installer -ArgumentList $Arguments -PassThru
+  if (-not $process.WaitForExit(180000)) { $process.Kill(); throw 'Installer timed out' }
+  if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
+}
+$old = @(Get-ChildItem $BaselineDirectory -Filter *.exe -Recurse)
+$new = @(Get-ChildItem 'src-tauri/target/release/bundle/nsis' -Filter *.exe)
+if ($old.Count -ne 1 -or $new.Count -ne 1) { throw 'Expected exactly one old and new NSIS installer' }
+$installDir = Join-Path $env:RUNNER_TEMP 'Golale Upgrade Test'
+Install-Checked $old[0].FullName "/S /D=$installDir"
+$registry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Golale'
+$previousVersion = (Get-ItemProperty $registry).DisplayVersion
+if ($previousVersion -ne '0.2.8') { throw "Unexpected baseline: $previousVersion" }
+
+# Create a real SQLite fixture at the application's data location, and retain its hash.
+$dataDir = Join-Path $env:APPDATA 'com.golale.academy'
+New-Item -ItemType Directory -Force $dataDir | Out-Null
+$db = Join-Path $dataDir 'golale.db'
+$env:GOLALE_UPGRADE_TEST_DB = $db
+@'
+import os, sqlite3
+with sqlite3.connect(os.environ['GOLALE_UPGRADE_TEST_DB']) as db:
+    db.execute('create table upgrade_probe (value text)')
+    db.execute('insert into upgrade_probe values (?)', ('owner-data-must-survive',))
+'@ | python -
+if ($LASTEXITCODE -ne 0) { throw 'Failed to create SQLite fixture' }
+$before = (Get-FileHash $db).Hash
+$expectedVersion = (Get-Content 'package.json' | ConvertFrom-Json).version
+$expectedBinary = (Get-FileHash 'src-tauri/target/release/golale.exe').Hash
+
+# Upgrade, then repair/reinstall the same version, without running an uninstaller.
+foreach ($attempt in 1..2) {
+  Install-Checked $new[0].FullName '/S'
+  if ((Get-ItemProperty $registry).DisplayVersion -ne $expectedVersion) { throw 'Version registration was not updated' }
+  if ((Get-FileHash (Join-Path $installDir 'golale.exe')).Hash -ne $expectedBinary) { throw 'Existing install path was not upgraded with the new binary' }
+  if ((Get-FileHash $db).Hash -ne $before) { throw 'Upgrade modified or deleted the SQLite database' }
+}
+Write-Host "PASS: $previousVersion -> $expectedVersion, same-version repair, custom install path, and unchanged SQLite data"

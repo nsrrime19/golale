@@ -12,6 +12,11 @@ export function CloudPanel({ sync }: { sync: CloudSync }) {
         <Cloud />
       </span>
       <h2>حساب و همگام‌سازی</h2>
+      <p className="muted">
+        با حساب خود روی گوشی و ویندوز به اطلاعات آموزشگاه دسترسی داشته باشید.
+        برای انتقال تغییرات، اینترنت و ورود به حساب لازم است؛ ثبت اطلاعات روی
+        همین دستگاه بدون اینترنت هم انجام می‌شود.
+      </p>
       <p className="cloud-status" role="status">
         <ShieldCheck size={17} />
         {sync.status}
@@ -96,6 +101,9 @@ export function CloudPanel({ sync }: { sync: CloudSync }) {
             }
           }}
         >
+          <p className="muted">
+            پس از بستن کامل برنامه، برای اتصال آنلاین دوباره وارد شوید.
+          </p>
           <label className="field">
             <span>ایمیل</span>
             <input

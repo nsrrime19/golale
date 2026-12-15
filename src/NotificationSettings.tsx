@@ -98,6 +98,15 @@ export function NotificationSettings({
         <Bell />
       </span>
       <h2>یادآوری‌ها</h2>
+      <p className="muted">
+        ۱۵ دقیقه پیش از کلاس و هر روز ساعت ۹ برای پیگیری‌ها یادآوری دریافت کنید.
+        نام هنرجو و مبلغ در اعلان نمایش داده نمی‌شود.
+      </p>
+      <p className="muted">
+        در ویندوز برنامه را باز یا کوچک‌شده نگه دارید. در اندروید، برنامه را
+        مرتب باز کنید تا یادآوری‌ها تازه شوند؛ محدودیت باتری ممکن است آن‌ها را
+        به تأخیر بیندازد.
+      </p>
       <div className="settings-buttons">
         <button
           className="btn primary"
@@ -130,6 +139,36 @@ export function NotificationSettings({
           }}
         >
           {enabled ? "خاموش کردن یادآوری‌ها" : "فعال کردن یادآوری‌ها"}
+        </button>
+        <button
+          className="btn secondary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              if (!(await notificationPermission(true))) {
+                setMessage(
+                  "برای دریافت اعلان، اجازهٔ اعلان را در تنظیمات دستگاه فعال کنید.",
+                );
+                return;
+              }
+              await showSystemNotification(
+                "گلاله",
+                "اعلان آزمایشی گلاله؛ یادآوری‌های شما اینجا نمایش داده می‌شوند.",
+              );
+              setMessage(
+                "اعلان آزمایشی ارسال شد؛ بخش اعلان‌های دستگاه را بررسی کنید.",
+              );
+            } catch {
+              setMessage(
+                "ارسال اعلان آزمایشی انجام نشد؛ مجوز اعلان را بررسی کنید.",
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          ارسال اعلان آزمایشی
         </button>
       </div>
       {message && (
