@@ -422,6 +422,22 @@ export function validData(x: unknown): x is Data {
       d.classes.every(
         (c) => exists(d.courses, c.courseId) && exists(d.teachers, c.teacherId),
       ) &&
+      d.students.every(
+        (s) =>
+          !s.installments ||
+          (paid(d, s.id) <= s.tuition &&
+            s.installments.every(
+              (i) =>
+                d.transactions
+                  .filter(
+                    (t) =>
+                      t.kind === "income" &&
+                      t.studentId === s.id &&
+                      t.installmentId === i.id,
+                  )
+                  .reduce((n, t) => n + t.amount, 0) <= i.amount,
+            )),
+      ) &&
       d.transactions.every(
         (t) =>
           (t.kind !== "income" || exists(d.students, t.studentId)) &&

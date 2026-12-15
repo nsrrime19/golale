@@ -288,7 +288,7 @@ await page.getByRole("button", { name: "ثبت و ذخیره", exact: true }).cl
 await page
   .locator(".teacher-card")
   .filter({ hasText: "استاد مدیریت آزمایشی" })
-  .getByRole("button")
+  .getByRole("button", { name: "مشاهده پرونده و دوره‌های استاد", exact: true })
   .click();
 await page
   .getByRole("button", { name: "ویرایش اطلاعات استاد", exact: true })
@@ -297,6 +297,7 @@ await page.locator('.modal [name="name"]').fill("استاد ویرایش شده"
 await page.locator('.modal [name="address"]').fill("نشانی آزمایشی");
 await page.getByRole("button", { name: "ذخیره تغییرات", exact: true }).click();
 await page
+  .locator(".modal")
   .getByRole("heading", { name: "استاد ویرایش شده", exact: true })
   .waitFor();
 page.once("dialog", (d) => d.accept());
