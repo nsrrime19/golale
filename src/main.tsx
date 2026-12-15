@@ -1,3 +1,13 @@
+import { RecordEditor } from "./RecordEditor";
+import { InstallmentPanel, InstallmentPayment } from "./InstallmentPanel";
+import {
+  createInstallments,
+  installmentStatus,
+  recordInstallment,
+  editStudent,
+  deleteRecord,
+  nextDue,
+} from "./records";
 import { BiometricGate, BiometricSettings } from "./BiometricLock";
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -106,6 +116,7 @@ function App({
   repository: Repository;
 }) {
   const [data, setData] = useState<Data>(initialData),
+    [installmentId, setInstallmentId] = useState(""),
     [editingClassId, setEditingClassId] = useState(""),
     [teacherProfileId, setTeacherProfileId] = useState(""),
     [page, setPage] = useState("dashboard"),
@@ -238,14 +249,18 @@ function App({
     setError("");
     setModal(m);
   };
+  const activeStudents = data.students.filter((s) => !s.deleted);
+  const activeTeachers = data.teachers.filter((t) => !t.deleted);
   const stat = totals(data),
     course = (id: string) => data.courses.find((c) => c.id === id),
     teacher = (id: string) => data.teachers.find((t) => t.id === id),
     student = (id: string) => data.students.find((s) => s.id === id);
-  const debts = data.students.filter((s) => balance(data, s) > 0),
-    overdue = debts.filter((s) => s.due && s.due <= today());
+  const debts = activeStudents.filter((s) => balance(data, s) > 0),
+    overdue = debts.filter(
+      (s) => nextDue(data, s) && nextDue(data, s) <= today(),
+    );
   const editingClass = data.classes.find((c) => c.id === editingClassId);
-  const filteredStudents = data.students.filter((s) =>
+  const filteredStudents = activeStudents.filter((s) =>
     [s.name, s.phone, s.nationalId, course(s.courseId)?.name || ""].some((v) =>
       v.includes(query),
     ),
@@ -311,7 +326,7 @@ function App({
           "پرداخت‌شده",
           "مانده",
         ],
-        ...data.students.map((s) => [
+        ...activeStudents.map((s) => [
           s.name,
           s.nationalId,
           s.phone,
@@ -390,7 +405,8 @@ function App({
       }
       if (
         d.students.some(
-          (s) => s.nationalId === nationalId && s.courseId === c.id,
+          (s) =>
+            !s.deleted && s.nationalId === nationalId && s.courseId === c.id,
         )
       ) {
         setError("این هنرجو قبلاً در این دوره ثبت‌نام شده است.");
@@ -407,11 +423,27 @@ function App({
       }
       const tuition = get("plan") === "cash" ? c.cash : c.installment;
       const count = amount("installments");
-      if (get("plan") === "installment" && (!get("due") || count < 1)) {
+      if (
+        get("plan") === "installment" &&
+        (!get("due") ||
+          !Number.isInteger(count) ||
+          count < 1 ||
+          count > 60 ||
+          tuition < count)
+      ) {
         setError("تعداد اقساط و سررسید اولین قسط را مشخص کنید.");
         return;
       }
+      let installments;
+      try {
+        if (get("plan") === "installment")
+          installments = createInstallments(tuition, count, get("due"));
+      } catch (e) {
+        setError((e as Error).message);
+        return;
+      }
       d.students.push({
+        installments,
         id,
         name: get("name"),
         nationalId,
@@ -422,12 +454,7 @@ function App({
         tuition,
         joined: today(),
         due: get("due"),
-        notes: [
-          get("notes"),
-          get("plan") === "installment" ? `تعداد اقساط توافقی: ${count}` : "",
-        ]
-          .filter(Boolean)
-          .join(" • "),
+        notes: get("notes"),
       });
     } else if (modal === "assignment") {
       const s = d.students.find((s) => s.id === selected?.id);
@@ -549,6 +576,25 @@ function App({
       notify("اطلاعات با موفقیت ذخیره شد");
     }
   }
+  async function removeRecord(kind: "student" | "teacher", id: string) {
+    if (saving.current) return;
+    if (
+      !(await confirmAction(
+        "این پرونده از فهرست حذف شود؟ سوابق پرداخت و حضور و غیاب حفظ می‌شوند و حذف پرونده دریافتی‌های قبلی را تغییر نمی‌دهد.",
+      ))
+    )
+      return;
+    try {
+      const next = deleteRecord(currentData.current, kind, id);
+      if (await persist(next)) {
+        setModal("");
+        setSelected(null);
+        notify("پرونده از فهرست حذف شد");
+      }
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  }
   const input = (
     name: string,
     type = "text",
@@ -642,7 +688,7 @@ function App({
                       "badge " +
                       (balance(data, s) === 0
                         ? "success"
-                        : s.due && s.due <= today()
+                        : nextDue(data, s) && nextDue(data, s) <= today()
                           ? "warning"
                           : "neutral")
                     }
@@ -825,7 +871,7 @@ function App({
             >
               <Icon size={20} />
               <span>{label}</span>
-              {id === "students" && <em>{num(data.students.length)}</em>}
+              {id === "students" && <em>{num(activeStudents.length)}</em>}
               {id === "dashboard" && <span className="active-dot" />}
             </button>
           ))}
@@ -1031,7 +1077,7 @@ function App({
                 <div>
                   <b>فهرست هنرجویان</b>
                   <span className="count-pill">
-                    {num(data.students.length)} نفر
+                    {num(activeStudents.length)} نفر
                   </span>
                 </div>
                 <div className="search-box">
@@ -1058,7 +1104,7 @@ function App({
                   <p>
                     {num(c.sessions)} جلسه آموزشی ·{" "}
                     {num(
-                      data.students.filter((s) => s.courseId === c.id).length,
+                      activeStudents.filter((s) => s.courseId === c.id).length,
                     )}{" "}
                     هنرجو
                   </p>
@@ -1087,7 +1133,7 @@ function App({
           )}
           {page === "teachers" && (
             <div className="cards-grid">
-              {data.teachers.map((t, i) => (
+              {activeTeachers.map((t, i) => (
                 <section className="panel teacher-card" key={t.id}>
                   <span className={"big-avatar av" + (i % 4)}>{t.name[0]}</span>
                   <h2>{t.name}</h2>
@@ -1181,7 +1227,7 @@ function App({
                     <span>هنرجویان کلاس</span>
                     <b>
                       {num(
-                        data.students.filter((s) => s.classId === c.id).length,
+                        activeStudents.filter((s) => s.classId === c.id).length,
                       )}{" "}
                       نفر
                     </b>
@@ -1266,7 +1312,7 @@ function App({
                         </tr>
                       </thead>
                       <tbody>
-                        {data.students
+                        {activeStudents
                           .filter((s) => s.classId === classFilter)
                           .map((s) => (
                             <tr key={s.id}>
@@ -1303,7 +1349,7 @@ function App({
                       className="btn primary"
                       disabled={busy}
                       onClick={async () => {
-                        const enrolled = data.students.filter(
+                        const enrolled = activeStudents.filter(
                           (s) => s.classId === classFilter,
                         );
                         if (
@@ -1463,6 +1509,15 @@ function App({
                   <HardDrive />
                 </span>
                 <h2>پشتیبان‌گیری</h2>
+                {(data.students.some((s) => s.deleted) ||
+                  data.teachers.some((t) => t.deleted)) && (
+                  <button
+                    className="text-btn"
+                    onClick={() => open("deletedrecords")}
+                  >
+                    پرونده‌های حذف‌شده و بازگردانی
+                  </button>
+                )}
                 <p className="muted">
                   پیش از تعویض دستگاه یا نصب دوباره، یک فایل پشتیبان بگیرید و در
                   جای امن نگه دارید. این فایل شامل اطلاعات آموزشگاه است.
@@ -1557,6 +1612,10 @@ function App({
                     expense: "ثبت هزینه آموزشگاه",
                     teacherpay: "پرداخت به استاد",
                     profile: "پرونده هنرجو",
+                    editstudent: "ویرایش پرونده هنرجو",
+                    editteacher: "ویرایش پرونده استاد",
+                    installmentpayment: "ثبت دریافت قسط",
+                    deletedrecords: "پرونده‌های حذف‌شده",
                     assignment: "تعیین کلاس هنرجو",
                   } as Record<string, string>
                 )[modal] || "رسید پرداخت"}
@@ -1569,10 +1628,147 @@ function App({
                 <X size={21} />
               </button>
             </div>
-            {modal === "teacherprofile" ? (
-              <TeacherProfile data={data} id={teacherProfileId} />
+            {modal === "deletedrecords" ? (
+              <div>
+                {[
+                  ...data.students
+                    .filter((s) => s.deleted)
+                    .map((s) => ({ ...s, kind: "student" })),
+                  ...data.teachers
+                    .filter((t) => t.deleted)
+                    .map((t) => ({ ...t, kind: "teacher" })),
+                ].map((item) => (
+                  <div className="price-row" key={item.kind + item.id}>
+                    <span>
+                      {item.name} ·{" "}
+                      {item.kind === "student" ? "هنرجو" : "استاد"}
+                    </span>
+                    <button
+                      className="btn secondary"
+                      disabled={busy}
+                      onClick={async () => {
+                        const next = structuredClone(currentData.current);
+                        if (item.kind === "student") {
+                          const record = next.students.find(
+                            (s) => s.id === item.id,
+                          );
+                          if (record) record.deleted = false;
+                        } else {
+                          const record = next.teachers.find(
+                            (t) => t.id === item.id,
+                          );
+                          if (record) record.deleted = false;
+                        }
+                        if (await persist(next)) notify("پرونده بازگردانده شد");
+                      }}
+                    >
+                      بازگرداندن پرونده
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : modal === "editstudent" || modal === "editteacher" ? (
+              <RecordEditor
+                data={data}
+                student={
+                  modal === "editstudent"
+                    ? data.students.find((s) => s.id === selected?.id)
+                    : undefined
+                }
+                teacher={
+                  modal === "editteacher"
+                    ? teacher(teacherProfileId)
+                    : undefined
+                }
+                busy={busy}
+                saveStudent={async (next, reset) => {
+                  let updated = editStudent(currentData.current, next);
+                  if (reset)
+                    updated = {
+                      ...updated,
+                      transactions: updated.transactions.map((t) => {
+                        if (t.studentId !== next.id) return t;
+                        const { installmentId: _, ...rest } = t;
+                        return rest;
+                      }),
+                    };
+                  if (await persist(updated)) {
+                    setSelected(next);
+                    setModal("profile");
+                  }
+                }}
+                saveTeacher={async (next) => {
+                  if (
+                    await persist({
+                      ...currentData.current,
+                      teachers: currentData.current.teachers.map((t) =>
+                        t.id === next.id ? next : t,
+                      ),
+                    })
+                  )
+                    setModal("teacherprofile");
+                }}
+              />
+            ) : modal === "installmentpayment" && selected ? (
+              <InstallmentPayment
+                amount={
+                  installmentStatus(data, selected).find(
+                    (i) => i.id === installmentId,
+                  )?.remaining || 0
+                }
+                busy={busy}
+                save={async (date, method) => {
+                  const next = recordInstallment(
+                    currentData.current,
+                    selected.id,
+                    installmentId,
+                    date,
+                    method,
+                  );
+                  if (await persist(next)) {
+                    setModal("profile");
+                    notify("پرداخت قسط ثبت شد");
+                  }
+                }}
+              />
+            ) : modal === "teacherprofile" ? (
+              <>
+                <div className="settings-buttons">
+                  <button
+                    className="btn secondary"
+                    onClick={() => open("editteacher")}
+                  >
+                    ویرایش اطلاعات استاد
+                  </button>
+                  <button
+                    className="btn secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      void removeRecord("teacher", teacherProfileId)
+                    }
+                  >
+                    حذف استاد
+                  </button>
+                </div>
+                <TeacherProfile data={data} id={teacherProfileId} />
+              </>
             ) : modal === "profile" && selected ? (
               <>
+                <div className="settings-buttons">
+                  <button
+                    className="btn secondary"
+                    onClick={() => open("editstudent")}
+                  >
+                    ویرایش اطلاعات هنرجو
+                  </button>
+                  <button
+                    className="btn secondary"
+                    disabled={busy}
+                    onClick={() => void removeRecord("student", selected.id)}
+                  >
+                    حذف هنرجو
+                  </button>
+                </div>
                 <div className="profile-top">
                   <span className="big-avatar av0">{selected.name[0]}</span>
                   <div>
@@ -1603,7 +1799,7 @@ function App({
                     </b>
                   </span>
                   <span>
-                    سررسید پرداخت<b>{dateFa(selected.due)}</b>
+                    سررسید پرداخت<b>{dateFa(nextDue(data, selected))}</b>
                   </span>
                   <span>
                     شهریه توافق‌شده<b>{money(selected.tuition)}</b>
@@ -1618,6 +1814,15 @@ function App({
                   </span>
                 </div>
                 <p className="muted">{selected.notes}</p>
+                <InstallmentPanel
+                  data={data}
+                  student={selected}
+                  configure={() => open("editstudent")}
+                  pay={(id) => {
+                    setInstallmentId(id);
+                    open("installmentpayment");
+                  }}
+                />
                 <h3>سوابق پرداخت</h3>
                 {data.transactions
                   .filter((t) => t.studentId === selected.id)
@@ -1735,9 +1940,8 @@ function App({
                         {input("notes", "text", false)}
                       </Field>
                       <p className="form-note">
-                        مبلغ دوره بر اساس شیوه پرداخت در پرونده ثبت می‌شود.
-                        دریافت شهریه را پس از ثبت‌نام، جداگانه ثبت کنید. جدول
-                        سررسید تک‌تک اقساط در مرحله بعد تکمیل می‌شود.
+                        اقساط به‌صورت ماهانه و مساوی تنظیم می‌شوند. فقط
+                        پرداخت‌های ثبت‌شده به جمع دریافتی اضافه می‌شوند.
                       </p>
                     </>
                   )}
@@ -1827,7 +2031,7 @@ function App({
                           <option value="" disabled>
                             انتخاب استاد
                           </option>
-                          {data.teachers.map((t) => (
+                          {activeTeachers.map((t) => (
                             <option key={t.id} value={t.id}>
                               {t.name}
                             </option>
@@ -1882,7 +2086,7 @@ function App({
                             <option value="" disabled>
                               انتخاب هنرجو
                             </option>
-                            {data.students
+                            {activeStudents
                               .filter((s) => balance(data, s) > 0)
                               .map((s) => (
                                 <option value={s.id} key={s.id}>
@@ -1898,7 +2102,7 @@ function App({
                             <option value="" disabled>
                               انتخاب استاد
                             </option>
-                            {data.teachers.map((t) => (
+                            {activeTeachers.map((t) => (
                               <option value={t.id} key={t.id}>
                                 {t.name}
                               </option>

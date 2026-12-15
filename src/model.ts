@@ -1,4 +1,7 @@
+export type Installment = { id: string; amount: number; due: string };
 export type Student = {
+  deleted?: boolean;
+  installments?: Installment[];
   id: string;
   name: string;
   nationalId: string;
@@ -20,6 +23,7 @@ export type Course = {
   color: string;
 };
 export type Teacher = {
+  deleted?: boolean;
   id: string;
   name: string;
   phone: string;
@@ -41,6 +45,7 @@ export type Classroom = {
   sessions: number;
 };
 export type Transaction = {
+  installmentId?: string;
   id: string;
   kind: "income" | "teacher" | "expense";
   studentId: string;
@@ -105,7 +110,9 @@ export const totals = (d: Data) => {
     expense: sum("expense"),
     teacher: sum("teacher"),
     net: sum("income") - sum("expense") - sum("teacher"),
-    debt: d.students.reduce((s, x) => s + balance(d, x), 0),
+    debt: d.students
+      .filter((s) => !s.deleted)
+      .reduce((s, x) => s + balance(d, x), 0),
   };
 };
 export function demoData(): Data {
@@ -296,6 +303,23 @@ export function validData(x: unknown): x is Data {
             "due",
             "notes",
           ]) &&
+          (s.deleted === undefined || typeof s.deleted === "boolean") &&
+          (s.installments === undefined ||
+            (Array.isArray(s.installments) &&
+              s.plan === "installment" &&
+              s.installments.length >= 1 &&
+              s.installments.length <= 60 &&
+              unique(s.installments) &&
+              s.installments.every(
+                (i) =>
+                  strings(i, ["id", "due"]) &&
+                  date(i.due) &&
+                  integer(i.amount, 1),
+              ) &&
+              s.installments.reduce((n, i) => n + i.amount, 0) === s.tuition &&
+              s.installments.every(
+                (i, index, list) => !index || i.due >= list[index - 1].due,
+              ))) &&
           integer(s.tuition) &&
           ["cash", "installment"].includes(s.plan) &&
           date(s.joined) &&
@@ -316,6 +340,7 @@ export function validData(x: unknown): x is Data {
     if (
       !d.teachers.every(
         (t) =>
+          (t.deleted === undefined || typeof t.deleted === "boolean") &&
           strings(t, ["id", "name", "phone", "specialty"]) &&
           [t.nationalId, t.email, t.address, t.notes].every(
             (v) => v === undefined || typeof v === "string",
@@ -355,6 +380,14 @@ export function validData(x: unknown): x is Data {
             "method",
           ]) &&
           ["income", "expense", "teacher"].includes(t.kind) &&
+          (t.installmentId === undefined ||
+            (typeof t.installmentId === "string" &&
+              t.kind === "income" &&
+              d.students.some(
+                (s) =>
+                  s.id === t.studentId &&
+                  s.installments?.some((i) => i.id === t.installmentId),
+              ))) &&
           integer(t.amount, 1) &&
           date(t.date),
       )

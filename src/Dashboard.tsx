@@ -26,11 +26,13 @@ export function Dashboard({
   }).format(new Date());
   const classes = data.classes.filter((c) => classOnDay(c, dayName));
   const sessions = data.sessions.filter((s) => s.date === today());
-  const latest = [...data.students].reverse().slice(0, 5);
+  const latest = [...data.students.filter((s) => !s.deleted)]
+    .reverse()
+    .slice(0, 5);
   const stats = [
     {
       title: "هنرجویان آموزشگاه",
-      value: data.students.length,
+      value: data.students.filter((s) => !s.deleted).length,
       note: "ثبت‌نام‌های ثبت‌شده",
       Icon: Users,
       color: "green",
@@ -46,7 +48,7 @@ export function Dashboard({
     },
     {
       title: "استادهای آموزشگاه",
-      value: data.teachers.length,
+      value: data.teachers.filter((t) => !t.deleted).length,
       note: "همراهان مسیر یادگیری",
       Icon: GraduationCap,
       color: "purple",
@@ -124,7 +126,9 @@ export function Dashboard({
                     <span>
                       <Users size={12} />
                       {num(
-                        data.students.filter((s) => s.classId === c.id).length,
+                        data.students.filter(
+                          (s) => !s.deleted && s.classId === c.id,
+                        ).length,
                       )}{" "}
                       هنرجو
                     </span>

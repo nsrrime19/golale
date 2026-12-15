@@ -215,6 +215,104 @@ await page
   .waitFor();
 if (!(await pressAndroidBack()))
   throw Error("Home should yield back to Android background action");
+// CRUD and per-installment receipts: tuition promises must not become income.
+await page.setViewportSize({ width: 1440, height: 1100 });
+const navigate = async (text) =>
+  page.locator(".sidebar nav button").filter({ hasText: text }).click();
+const snapshot = () =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("golale-v1")));
+const income = (d) =>
+  d.transactions
+    .filter((t) => t.kind === "income")
+    .reduce((n, t) => n + t.amount, 0);
+await navigate("هنرجویان");
+await page.getByText("هنرجوی آزمایشی", { exact: true }).click();
+const beforeInstallment = await snapshot();
+const testStudent = beforeInstallment.students.find(
+  (s) => s.name === "هنرجوی آزمایشی",
+);
+if (!testStudent.installments || testStudent.installments.length !== 3)
+  throw Error("Missing installment plan");
+await page.getByRole("button", { name: "پرداخت قسط ۲", exact: true }).click();
+await page
+  .getByRole("button", { name: "تأیید دریافت قسط", exact: true })
+  .click();
+await page
+  .getByRole("button", { name: "ویرایش اطلاعات هنرجو", exact: true })
+  .waitFor();
+const afterInstallment = await snapshot();
+if (
+  income(afterInstallment) - income(beforeInstallment) !==
+  testStudent.installments[1].amount
+)
+  throw Error("Installment did not post exact receipt");
+if (
+  await page.getByRole("button", { name: "پرداخت قسط ۲", exact: true }).count()
+)
+  throw Error("Paid installment can be collected twice");
+await page
+  .getByRole("button", { name: "ویرایش اطلاعات هنرجو", exact: true })
+  .click();
+await page.locator('.modal [name="name"]').fill("هنرجوی ویرایش شده");
+await page.locator('.modal [name="phone"]').fill("09123334444");
+await page.getByRole("button", { name: "ذخیره تغییرات", exact: true }).click();
+await page
+  .getByRole("heading", { name: "هنرجوی ویرایش شده", exact: true })
+  .waitFor();
+page.once("dialog", (d) => d.accept());
+await page.getByRole("button", { name: "حذف هنرجو", exact: true }).click();
+await page.locator(".modal").waitFor({ state: "hidden" });
+if (income(await snapshot()) !== income(afterInstallment))
+  throw Error("Deleting student removed income");
+if (await page.getByText("هنرجوی ویرایش شده", { exact: true }).count())
+  throw Error("Deleted student still listed");
+await page
+  .getByRole("button", { name: "تنظیمات آموزشگاه", exact: true })
+  .click();
+await page
+  .getByRole("button", { name: "پرونده‌های حذف‌شده و بازگردانی" })
+  .click();
+await page
+  .getByRole("button", { name: "بازگرداندن پرونده", exact: true })
+  .click();
+await page
+  .locator(".price-row")
+  .filter({ hasText: "هنرجوی ویرایش شده" })
+  .waitFor({ state: "hidden" });
+await page.locator(".modal-header button").click();
+await navigate("استادها");
+await page.getByRole("button", { name: "استاد جدید", exact: true }).click();
+await page.locator('.modal [name="name"]').fill("استاد مدیریت آزمایشی");
+await page.locator('.modal [name="specialty"]').fill("طراحی");
+await page.getByRole("button", { name: "ثبت و ذخیره", exact: true }).click();
+await page
+  .locator(".teacher-card")
+  .filter({ hasText: "استاد مدیریت آزمایشی" })
+  .getByRole("button")
+  .click();
+await page
+  .getByRole("button", { name: "ویرایش اطلاعات استاد", exact: true })
+  .click();
+await page.locator('.modal [name="name"]').fill("استاد ویرایش شده");
+await page.locator('.modal [name="address"]').fill("نشانی آزمایشی");
+await page.getByRole("button", { name: "ذخیره تغییرات", exact: true }).click();
+await page
+  .getByRole("heading", { name: "استاد ویرایش شده", exact: true })
+  .waitFor();
+page.once("dialog", (d) => d.accept());
+await page.getByRole("button", { name: "حذف استاد", exact: true }).click();
+await page.locator(".modal").waitFor({ state: "hidden" });
+if (
+  await page
+    .getByRole("heading", { name: "استاد ویرایش شده", exact: true })
+    .count()
+)
+  throw Error("Deleted teacher still listed");
+await page.reload();
+await navigate("هنرجویان");
+await page.getByText("هنرجوی ویرایش شده", { exact: true }).waitFor();
+if (income(await snapshot()) !== income(afterInstallment))
+  throw Error("Receipts did not survive reload");
 if (errors.length) throw Error(errors.join("\n"));
 console.log(
   "PASS: desktop/mobile, registration, persistence, payment, attendance, course creation, Excel download, no runtime errors",

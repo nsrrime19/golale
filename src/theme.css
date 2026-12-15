@@ -789,3 +789,21 @@ div[hidden] {
   height: 46px;
   border-radius: inherit;
 }
+
+.installment-panel {
+  margin: 24px 0;
+}
+.installment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #d8dfd1;
+}
+.installment-row small {
+  display: block;
+  margin-top: 6px;
+  color: #657363;
+}

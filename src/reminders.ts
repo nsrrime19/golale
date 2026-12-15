@@ -1,3 +1,4 @@
+import { nextDue } from "./records";
 import { type Data, balance, weekdays } from "./model";
 import { classProgress } from "./teacherProgress";
 export type Reminder = { id: number; at: number; title: string; body: string };
@@ -32,7 +33,13 @@ export function upcomingReminders(data: Data, now = new Date()): Reminder[] {
         });
     }
     if (
-      data.students.some((s) => s.due && s.due <= iso && balance(data, s) > 0)
+      data.students.some(
+        (s) =>
+          !s.deleted &&
+          nextDue(data, s) &&
+          nextDue(data, s) <= iso &&
+          balance(data, s) > 0,
+      )
     )
       reminders.push({
         id: reminderId("followup:" + iso),
