@@ -981,46 +981,48 @@ function App({
                         finance:
                           "تصویری روشن از دریافت‌ها، پرداخت‌ها و مانده حساب.",
                         reports: "گزارش‌های کاربردی برای تصمیم‌های بهتر.",
-                        settings: "تنظیمات، اطلاعات محلی و پشتیبان‌گیری.",
+                        settings: "",
                       } as Record<string, string>
                     )[page]}
               </p>
             </div>
-            <div className="heading-actions">
-              {page !== "dashboard" && (
-                <button className="btn secondary" onClick={excel}>
-                  <Download size={17} />
-                  خروجی اکسل
+            {page !== "settings" && (
+              <div className="heading-actions">
+                {page !== "dashboard" && (
+                  <button className="btn secondary" onClick={excel}>
+                    <Download size={17} />
+                    خروجی اکسل
+                  </button>
+                )}
+                <button
+                  className="btn primary"
+                  onClick={() =>
+                    open(
+                      page === "courses"
+                        ? "course"
+                        : page === "classes"
+                          ? "class"
+                          : page === "teachers"
+                            ? "teacher"
+                            : page === "finance"
+                              ? "payment"
+                              : "student",
+                    )
+                  }
+                >
+                  <Plus size={18} />
+                  {page === "courses"
+                    ? "رشته جدید"
+                    : page === "classes"
+                      ? "کلاس جدید"
+                      : page === "teachers"
+                        ? "استاد جدید"
+                        : page === "finance"
+                          ? "ثبت دریافت"
+                          : "افزودن هنرجو"}
                 </button>
-              )}
-              <button
-                className="btn primary"
-                onClick={() =>
-                  open(
-                    page === "courses"
-                      ? "course"
-                      : page === "classes"
-                        ? "class"
-                        : page === "teachers"
-                          ? "teacher"
-                          : page === "finance"
-                            ? "payment"
-                            : "student",
-                  )
-                }
-              >
-                <Plus size={18} />
-                {page === "courses"
-                  ? "رشته جدید"
-                  : page === "classes"
-                    ? "کلاس جدید"
-                    : page === "teachers"
-                      ? "استاد جدید"
-                      : page === "finance"
-                        ? "ثبت دریافت"
-                        : "افزودن هنرجو"}
-              </button>
-            </div>
+              </div>
+            )}
           </div>
           {page === "dashboard" && <Dashboard data={data} go={go} />}
           {page === "students" && (
@@ -1460,14 +1462,7 @@ function App({
                 <span className="large-icon green">
                   <HardDrive />
                 </span>
-                <h2>اطلاعات و پشتیبان‌گیری</h2>
-                <p className="muted">
-                  {native
-                    ? "اطلاعات در پایگاه داده SQLite خصوصی همین دستگاه ذخیره می‌شود. حذف برنامه یا پاک‌کردن داده‌های آن می‌تواند اطلاعات را حذف کند."
-                    : "اطلاعات در همین مرورگر ذخیره می‌شود؛ پاک‌کردن داده‌های مرورگر می‌تواند اطلاعات را حذف کند."}{" "}
-                  فایل پشتیبان رمزگذاری نشده و حاوی اطلاعات حساس است؛ آن را در
-                  جای امن نگه دارید.
-                </p>
+                <h2>پشتیبان‌گیری</h2>
                 <div className="settings-buttons">
                   <button
                     className="btn primary"

@@ -45,6 +45,23 @@ for (const removed of [
   if (await page.getByText(removed, { exact: true }).count())
     throw Error("Removed section still rendered: " + removed);
 }
+await page.getByRole("heading", { name: "حساب و همگام‌سازی" }).waitFor();
+await page.getByRole("button", { name: "ورود به حساب", exact: true }).waitFor();
+await page
+  .getByRole("button", { name: "دانلود پشتیبان", exact: true })
+  .waitFor();
+for (const text of [
+  "ساخت حساب",
+  "ارسال اعلان آزمایشی",
+  "SQLite",
+  "شناسه حساب برای تأیید دسترسی",
+  "آخرین ۲۰",
+]) {
+  if (await page.locator("main").getByText(text, { exact: false }).count())
+    throw Error("Technical or setup text remains: " + text);
+}
+if (await page.locator(".heading-actions").count())
+  throw Error("Unrelated actions in settings");
 await page.getByRole("button", { name: "خانه آموزشگاه", exact: true }).click();
 
 for (const [label, target] of [

@@ -94,7 +94,6 @@ export function BiometricGate({ children }: { children: ReactNode }) {
             {busy ? "در انتظار تأیید…" : "باز کردن با اثر انگشت / رمز دستگاه"}
           </button>
           <p role="status">{message}</p>
-          <small>این قفل محلی است و شما را به حساب آنلاین وارد نمی‌کند.</small>
         </main>
       )}
     </>
@@ -113,11 +112,7 @@ export function BiometricSettings() {
         <Fingerprint />
       </span>
       <h2>قفل ورود با اثر انگشت</h2>
-      <p className="muted">
-        پس از فعال‌سازی، با هر بار باز کردن برنامه یا بازگشت از پس‌زمینه، تأیید
-        اندروید لازم است. رمز یا الگوی قفل صفحه راه جایگزین شماست. فقط قفل صفحهٔ
-        گوشی خودتان را در اختیار افراد مجاز بگذارید.
-      </p>
+
       <p>
         <ShieldCheck size={17} />{" "}
         {active ? "قفل دستگاه فعال است" : "قفل دستگاه غیرفعال است"}
@@ -145,11 +140,7 @@ export function BiometricSettings() {
               if (active) localStorage.removeItem(key);
               else localStorage.setItem(key, "enabled");
               setActive(!active);
-              setMessage(
-                active
-                  ? "قفل غیرفعال شد."
-                  : "قفل فعال شد؛ اثر انگشت در خود اندروید بررسی می‌شود.",
-              );
+              setMessage(active ? "قفل غیرفعال شد." : "قفل فعال شد.");
             } catch {
               setMessage(
                 "تأیید یا ذخیرهٔ تنظیم انجام نشد؛ وضعیت قفل تغییر نکرد.",
@@ -162,8 +153,8 @@ export function BiometricSettings() {
           {busy
             ? "در حال بررسی…"
             : active
-              ? "غیرفعال کردن قفل با تأیید هویت"
-              : "فعال کردن قفل با اثر انگشت"}
+              ? "غیرفعال کردن قفل"
+              : "فعال کردن قفل"}
         </button>
         {active && (
           <button
@@ -176,11 +167,6 @@ export function BiometricSettings() {
         )}
       </div>
       <p role="status">{message}</p>
-      <small className="muted">
-        این قابلیت قفل رابط برنامه است، نه رمزگذاری دیتابیس یا ورود خودکار
-        Supabase. پاک کردن دادهٔ برنامه اطلاعات محلی و تنظیم قفل را حذف می‌کند؛
-        پشتیبان مستقل داشته باشید.
-      </small>
     </section>
   );
 }
