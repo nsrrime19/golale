@@ -28,13 +28,18 @@ with sqlite3.connect(os.environ['GOLALE_UPGRADE_TEST_DB']) as db:
 if ($LASTEXITCODE -ne 0) { throw 'Failed to create SQLite fixture' }
 $before = (Get-FileHash $db).Hash
 $expectedVersion = (Get-Content 'package.json' | ConvertFrom-Json).version
-$expectedBinary = (Get-FileHash 'src-tauri/target/release/golale.exe').Hash
+# Read the exact payload path used by makensis (the bundler may stage the EXE).
+$generated = @(Get-ChildItem 'src-tauri/target/release/nsis' -Filter *.nsi -Recurse)
+if ($generated.Count -ne 1) { throw "Expected generated NSIS script, found $($generated.Count)" }
+$sourceLine = Select-String -Path $generated[0].FullName -Pattern '^!define MAINBINARYSRCPATH "(.+)"$'
+$payload = $sourceLine.Matches[0].Groups[1].Value
+$expectedBinary = (Get-FileHash $payload).Hash
 
 # Upgrade, then repair/reinstall the same version, without running an uninstaller.
 foreach ($attempt in 1..2) {
   Install-Checked $new[0].FullName '/S'
   if ((Get-ItemProperty $registry).DisplayVersion -ne $expectedVersion) { throw 'Version registration was not updated' }
-  if ((Get-FileHash (Join-Path $installDir 'golale.exe')).Hash -ne $expectedBinary) { throw 'Existing install path was not upgraded with the new binary' }
+  if ((Get-FileHash (Join-Path $installDir 'golale.exe')).Hash -ne $expectedBinary) { throw "Installed binary differs: registered=$((Get-ItemProperty $registry).InstallLocation); expected=$expectedBinary; actual=$((Get-FileHash (Join-Path $installDir 'golale.exe')).Hash); payload=$payload; installedVersion=$((Get-Item (Join-Path $installDir 'golale.exe')).VersionInfo.ProductVersion); sourceVersion=$((Get-Item $payload).VersionInfo.ProductVersion)" }
   if ((Get-FileHash $db).Hash -ne $before) { throw 'Upgrade modified or deleted the SQLite database' }
 }
 Write-Host "PASS: $previousVersion -> $expectedVersion, same-version repair, custom install path, and unchanged SQLite data"
