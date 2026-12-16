@@ -1,6 +1,6 @@
 [package]
 name = "golale"
-version = "0.4.1"
+version = "0.4.2"
 description = "Golale academy management"
 authors = ["Golale"]
 edition = "2024"
@@ -24,3 +24,6 @@ tauri-plugin-notification = "2"
 
 [target.'cfg(target_os = "android")'.dependencies]
 tauri-plugin-biometric = "2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+notify-rust = "4"

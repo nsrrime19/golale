@@ -1,4 +1,4 @@
-import { isTauri } from "@tauri-apps/api/core";
+import { isTauri, invoke } from "@tauri-apps/api/core";
 import { type Reminder } from "../reminders";
 export const isAndroid = () =>
   isTauri() && /Android/i.test(navigator.userAgent);
@@ -22,6 +22,10 @@ export async function showSystemNotification(
   if (!(await notificationPermission()))
     throw new Error("Permission not granted");
   if (isTauri()) {
+    if (/Windows/i.test(navigator.userAgent)) {
+      await invoke("show_windows_notification", { title, body });
+      return;
+    }
     const n = await import("@tauri-apps/plugin-notification");
     if (isAndroid())
       await n.createChannel({
@@ -30,12 +34,14 @@ export async function showSystemNotification(
         importance: n.Importance.High,
         visibility: n.Visibility.Private,
       });
-    n.sendNotification({
-      id,
-      title,
-      body,
-      channelId: isAndroid() ? "academy-reminders" : undefined,
-      visibility: n.Visibility.Private,
+    await invoke("plugin:notification|notify", {
+      options: {
+        id,
+        title,
+        body,
+        channelId: isAndroid() ? "academy-reminders" : undefined,
+        visibility: n.Visibility.Private,
+      },
     });
   } else new Notification(title, { body, tag: "golale-" + id });
 }
@@ -56,13 +62,15 @@ export async function scheduleAndroid(reminders: Reminder[]) {
     visibility: n.Visibility.Private,
   });
   for (const r of reminders.filter((r) => r.at > Date.now()).slice(0, 60))
-    n.sendNotification({
-      id: r.id,
-      title: r.title,
-      body: r.body,
-      channelId: "academy-reminders",
-      visibility: n.Visibility.Private,
-      schedule: n.Schedule.at(new Date(r.at)),
+    await invoke("plugin:notification|notify", {
+      options: {
+        id: r.id,
+        title: r.title,
+        body: r.body,
+        channelId: "academy-reminders",
+        visibility: n.Visibility.Private,
+        schedule: n.Schedule.at(new Date(r.at)),
+      },
     });
 }
 export async function cancelAndroidReminders() {

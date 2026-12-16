@@ -1027,3 +1027,17 @@ summary {
     display: none !important;
   }
 }
+/* Keep the platform arrow visible even where field backgrounds override icons. */
+select,
+.field select,
+.calendar-heading select {
+  appearance: auto;
+  background-image: none;
+  padding-inline: 12px !important;
+}
+.manual-file-number {
+  display: inline-block;
+  width: 100px;
+  height: 1em;
+  vertical-align: baseline;
+}

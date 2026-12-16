@@ -115,6 +115,12 @@ await page.locator('[name="plan"]').selectOption("cash");
 if (!(await page.locator('[name="installments"]').isDisabled()))
   throw Error("Cash plan installment controls enabled");
 await page.locator('[name="plan"]').selectOption("installment");
+if (
+  (await page
+    .locator('[name="plan"]')
+    .evaluate((el) => getComputedStyle(el).appearance)) !== "auto"
+)
+  throw Error("Dropdown indicator missing");
 await chooseDate("due", "2026-12-15");
 await page.getByRole("button", { name: "ثبت و ذخیره" }).click();
 await page
@@ -123,6 +129,17 @@ await page
 await page
   .locator(".enrollment-receipt")
   .getByText("پدر نمونه", { exact: true })
+  .waitFor();
+const registrationReceipt = page.locator(".enrollment-receipt");
+if (await registrationReceipt.getByText(/شهریه اصلی|شهریه نهایی|تخفیف/).count())
+  throw Error("Extra financial fields remain on receipt");
+if (
+  (await registrationReceipt.locator(".manual-file-number").textContent()) !==
+  ""
+)
+  throw Error("File number space is not blank");
+await registrationReceipt
+  .getByText("پرداختی هنرجو", { exact: false })
   .waitFor();
 await page.getByRole("button", { name: "بستن پنجره", exact: true }).click();
 await page.getByText("هنرجوی آزمایشی", { exact: true }).waitFor();

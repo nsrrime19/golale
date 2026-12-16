@@ -145,9 +145,11 @@ test("registration receipt contains paid amount, discount, father and per-day sc
     createElement(EnrollmentReceipt, { data: d, student: s }),
   );
   assert.match(html, /پدر آزمایشی/);
-  assert.match(html, /تخفیف/);
+  assert.doesNotMatch(html, /شهریه اصلی|شهریه نهایی|تخفیف/);
+  assert.doesNotMatch(html, new RegExp(s.id));
+  assert.match(html, /محل نوشتن شماره پرونده/);
   assert.match(html, /14:00/);
-  assert.match(html, /پرداخت واقعی/);
+  assert.match(html, /پرداختی هنرجو/);
   assert.match(html, /چاپ \/ ذخیره PDF/);
 });
 test("backup validation rejects excessive reversals, invalid holidays and slot times", () => {

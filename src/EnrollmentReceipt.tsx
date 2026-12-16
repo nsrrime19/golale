@@ -23,7 +23,14 @@ export function EnrollmentReceipt({
     <article className="receipt enrollment-receipt">
       <h1>آموزشگاه گلاله</h1>
       <h2>{agreement ? "تعهد و برنامه اقساط" : "رسید ثبت‌نام هنرجو"}</h2>
-      <small>شماره پرونده: .. · تاریخ ثبت‌نام: {dateFa(student.joined)}</small>
+      <small>
+        شماره پرونده:{" "}
+        <span
+          className="manual-file-number"
+          aria-label="محل نوشتن شماره پرونده"
+        />{" "}
+        · تاریخ ثبت‌نام: {dateFa(student.joined)}
+      </small>
       <div className="profile-info">
         <span>
           هنرجو<b>{student.name}</b>
@@ -49,17 +56,7 @@ export function EnrollmentReceipt({
           </b>
         </span>
         <span>
-          شهریه اصلی
-          <b>{num(student.originalTuition ?? student.tuition)} تومان</b>
-        </span>
-        <span>
-          تخفیف<b>{num(student.discount || 0)} تومان</b>
-        </span>
-        <span>
-          شهریه نهایی<b>{num(student.tuition)} تومان</b>
-        </span>
-        <span>
-          پرداخت واقعی ثبت‌شده<b>{num(paid(data, student.id))} تومان</b>
+          پرداختی هنرجو<b>{num(paid(data, student.id))} تومان</b>
         </span>
         <span>
           مانده<b>{num(balance(data, student))} تومان</b>

@@ -38,12 +38,33 @@ pub fn student_documents(app: tauri::AppHandle, id: String, name: String, open: 
         let root = std::fs::canonicalize(root).map_err(|e|e.to_string())?;
         if !root.is_dir() { return Err("پوشه اصلی در دسترس نیست".into()); }
         let suffix = format!("-{}", id);
-        let existing = std::fs::read_dir(&root).map_err(|e|e.to_string())?.filter_map(Result::ok).find(|entry|entry.file_type().map(|t|t.is_dir() && !t.is_symlink()).unwrap_or(false) && entry.file_name().to_string_lossy().ends_with(&suffix));
-        let safe_name: String = name.chars().filter(|c|c.is_alphanumeric() || *c==' ' || *c=='-').take(60).collect();
-        let folder = existing.map(|e|e.path()).unwrap_or_else(||root.join(format!("{}{}",if safe_name.trim().is_empty(){"هنرجو"}else{safe_name.trim()},suffix)));
-        std::fs::create_dir_all(&folder).map_err(|e|e.to_string())?;
+        // The internal marker preserves the record link without exposing UUIDs in names.
+        let entries: Vec<_> = std::fs::read_dir(&root).map_err(|e|e.to_string())?.filter_map(Result::ok)
+            .filter(|entry|entry.file_type().map(|t|t.is_dir() && !t.is_symlink()).unwrap_or(false)).collect();
+        let existing = entries.iter().find(|entry| {
+            let marker = entry.path().join(".golale-registration-id");
+            let linked = !marker.is_symlink() && std::fs::read_to_string(marker).map(|v|v == id).unwrap_or(false);
+            linked || entry.file_name().to_string_lossy().ends_with(&suffix)
+        }).map(|e|e.path());
+        let safe_name: String = name.chars().filter(|c|c.is_alphanumeric() || *c==' ' || *c=='-' || *c=='\u{200c}').take(60).collect();
+        let clean = safe_name.trim();
+        let base = if clean.is_empty() || ["CON","PRN","AUX","NUL"].contains(&clean.to_ascii_uppercase().as_str()) || (clean.len()==4 && (clean.to_ascii_uppercase().starts_with("COM") || clean.to_ascii_uppercase().starts_with("LPT"))) { "هنرجو" } else { clean };
+        let mut desired = root.join(base);
+        let mut number = 2;
+        while desired.exists() && existing.as_ref() != Some(&desired) {
+            desired = root.join(format!("{} ({})",base,number)); number += 1;
+        }
+        let folder = if let Some(old) = existing {
+            if old != desired { std::fs::rename(&old,&desired).map_err(|e|e.to_string())?; }
+            desired
+        } else { std::fs::create_dir(&desired).map_err(|e|e.to_string())?; desired };
         let folder = std::fs::canonicalize(folder).map_err(|e|e.to_string())?;
         if !folder.starts_with(&root) { return Err("مسیر خارج از پوشه مدارک است".into()); }
+        let marker = folder.join(".golale-registration-id");
+        if marker.is_symlink() { return Err("فایل پیوند پوشه معتبر نیست".into()); }
+        std::fs::write(&marker,id.as_bytes()).map_err(|e|e.to_string())?;
+        // Hide the internal link file in Explorer; it is never part of the visible name.
+        let _ = std::process::Command::new("attrib.exe").arg("+H").arg(&marker).status();
         if open {
             let raw = folder.to_string_lossy();
             let friendly = if let Some(unc) = raw.strip_prefix(r"\\?\UNC\") { format!(r"\\{}", unc) } else { raw.strip_prefix(r"\\?\").unwrap_or(&raw).to_owned() };
