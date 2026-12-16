@@ -148,7 +148,10 @@ await page
   .filter({ hasText: "حضور و غیاب" })
   .click();
 await page.locator(".attendance-controls select").selectOption("cl1");
-for (const row of await page.locator("tbody tr").all())
+for (const row of await page
+  .locator("tbody tr")
+  .filter({ has: page.getByRole("button", { name: "حاضر", exact: true }) })
+  .all())
   await row.getByRole("button", { name: "حاضر", exact: true }).click();
 await page.getByRole("button", { name: "ذخیره حضور و غیاب" }).click();
 await page
