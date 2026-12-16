@@ -23,9 +23,7 @@ export function EnrollmentReceipt({
     <article className="receipt enrollment-receipt">
       <h1>آموزشگاه گلاله</h1>
       <h2>{agreement ? "تعهد و برنامه اقساط" : "رسید ثبت‌نام هنرجو"}</h2>
-      <small>
-        شماره پرونده: {student.id} · تاریخ ثبت‌نام: {dateFa(student.joined)}
-      </small>
+      <small>شماره پرونده: .. · تاریخ ثبت‌نام: {dateFa(student.joined)}</small>
       <div className="profile-info">
         <span>
           هنرجو<b>{student.name}</b>

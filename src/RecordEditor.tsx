@@ -157,7 +157,7 @@ export function RecordEditor({
             <PaymentTerms base={base} student={student} />
             <label className="field">
               <span>وضعیت مدارک</span>
-              <label>
+              <label className="check-line">
                 <input
                   type="checkbox"
                   name="documentsReceived"

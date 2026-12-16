@@ -190,3 +190,13 @@ test("holiday suppresses regular reminders and makeup creates a separate reminde
     ),
   );
 });
+test("cash settlement posts full net tuition only when explicitly checked", () => {
+  const f = new FormData();
+  f.set("plan", "cash");
+  f.set("discount", "200");
+  f.set("cashSettled", "on");
+  assert.equal(readTerms(f, 1000).upfront, 800);
+  assert.equal(readTerms(f, 1000).originalTuition, 1000);
+  f.delete("cashSettled");
+  assert.equal(readTerms(f, 1000).upfront, 0);
+});

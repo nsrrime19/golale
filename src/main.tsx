@@ -1,3 +1,4 @@
+import { ClassRegister } from "./ClassRegister";
 import { PaymentTerms, readTerms } from "./PaymentTerms";
 import { EnrollmentReceipt } from "./EnrollmentReceipt";
 import { AcademyCalendar, ClassNotes, weekdayFor } from "./AcademyCalendar";
@@ -451,7 +452,7 @@ function App({
       }
       let terms;
       try {
-        terms = readTerms(f, get("plan") === "cash" ? c.cash : c.installment);
+        terms = readTerms(f, c.installment);
       } catch (e) {
         setError((e as Error).message);
         return;
@@ -526,10 +527,6 @@ function App({
         setError("کلاس مورد نظر پیدا نشد.");
         return;
       }
-      if (get("end") <= get("time")) {
-        setError("ساعت پایان باید بعد از ساعت شروع باشد.");
-        return;
-      }
       const slots = orderedDays.map((day) => {
         const index = weekdays.indexOf(day);
         return {
@@ -538,7 +535,9 @@ function App({
           end: get(`slot-end-${index}`) || get("end"),
         };
       });
-      if (slots.some((slot) => slot.time >= slot.end)) {
+      if (
+        slots.some((slot) => !slot.time || !slot.end || slot.time >= slot.end)
+      ) {
         setError("ساعت پایان هر روز باید بعد از ساعت شروع همان روز باشد.");
         return;
       }
@@ -551,8 +550,8 @@ function App({
         courseId: get("courseId"),
         teacherId: get("teacherId"),
         days: orderedDays,
-        time: get("time"),
-        end: get("end"),
+        time: slots[0].time,
+        end: slots[0].end,
         start: get("start"),
         sessions: amount("sessions"),
       };
@@ -1369,6 +1368,16 @@ function App({
                 title="دفتر حضور و غیاب"
                 sub="ابتدا کلاس و تاریخ جلسه را انتخاب کنید."
               />
+              <p className="form-note">
+                {data.classes.find((c) => c.id === classFilter)?.name ||
+                  "کلاس انتخاب نشده"}{" "}
+                · {dateFa(sessionDate)} ·{" "}
+                {data.sessions.some(
+                  (s) => s.classId === classFilter && s.date === sessionDate,
+                )
+                  ? "جلسهٔ ثبت‌شده — قابل ویرایش"
+                  : "جلسهٔ جدید"}
+              </p>
               <div className="attendance-controls">
                 <Field label="انتخاب کلاس">
                   <select
@@ -1502,6 +1511,9 @@ function App({
               ) : (
                 <Empty text="کلاس مورد نظر را انتخاب کنید" />
               )}
+              {classFilter && (
+                <ClassRegister data={data} classId={classFilter} />
+              )}
               <div className="session-history">
                 <h3>جلسات ثبت‌شده</h3>
                 {data.sessions
@@ -1513,6 +1525,17 @@ function App({
                         setClassFilter(s.classId);
                         setSessionDate(s.date);
                         setMarks(s.marks);
+                        notify(
+                          "جلسهٔ " +
+                            dateFa(s.date) +
+                            " برای مشاهده و ویرایش باز شد",
+                        );
+                        document
+                          .querySelector(".attendance-controls")
+                          ?.scrollIntoView({
+                            behavior: "smooth",
+                            block: "start",
+                          });
                       }}
                     >
                       {data.classes.find((c) => c.id === s.classId)?.name} ·{" "}
@@ -2082,18 +2105,26 @@ function App({
                       </b>
                     </div>
                   ))}
-                <h3>سوابق حضور و غیاب</h3>
-                {data.sessions
-                  .filter((s) => s.marks[selected.id])
-                  .map((s) => (
-                    <div className="price-row" key={s.id}>
-                      <span>{dateFa(s.date)}</span>
-                      <b>{s.marks[selected.id]}</b>
-                    </div>
-                  ))}
-                {!data.sessions.some((s) => s.marks[selected.id]) && (
-                  <p className="muted">هنوز حضور و غیابی ثبت نشده است.</p>
-                )}
+                <details className="compact-history">
+                  <summary>
+                    سوابق حضور و غیاب (
+                    {num(
+                      data.sessions.filter((s) => s.marks[selected.id]).length,
+                    )}{" "}
+                    جلسه)
+                  </summary>
+                  {data.sessions
+                    .filter((s) => s.marks[selected.id])
+                    .map((s) => (
+                      <div className="price-row" key={s.id}>
+                        <span>{dateFa(s.date)}</span>
+                        <b>{s.marks[selected.id]}</b>
+                      </div>
+                    ))}
+                  {!data.sessions.some((s) => s.marks[selected.id]) && (
+                    <p className="muted">هنوز حضور و غیابی ثبت نشده است.</p>
+                  )}
+                </details>
                 <button
                   className="btn secondary full"
                   onClick={() => open("assignment")}
@@ -2182,15 +2213,12 @@ function App({
                       </Field>
                       <PaymentTerms
                         key={registrationCourse}
-                        base={
-                          course(registrationCourse)?.[
-                            registrationPlan === "cash" ? "cash" : "installment"
-                          ] || 0
-                        }
+                        base={course(registrationCourse)?.installment || 0}
+                        cashPrice={course(registrationCourse)?.cash}
                         onPlanChange={setRegistrationPlan}
                       />
                       <Field label="وضعیت مدارک">
-                        <label>
+                        <label className="check-line">
                           <input type="checkbox" name="documentsReceived" />{" "}
                           مدارک تحویل شده است
                         </label>
@@ -2296,6 +2324,8 @@ function App({
                       <WeekdayPicker
                         defaultDays={editingClass?.days}
                         slots={editingClass?.slots}
+                        time={editingClass?.time}
+                        end={editingClass?.end}
                       />
                       <Field label="توضیحات کلاس">
                         {
@@ -2304,22 +2334,6 @@ function App({
                             defaultValue={editingClass?.notes || ""}
                           />
                         }
-                      </Field>
-                      <Field label="ساعت شروع">
-                        <input
-                          name="time"
-                          type="time"
-                          required
-                          defaultValue={editingClass?.time}
-                        />
-                      </Field>
-                      <Field label="ساعت پایان">
-                        <input
-                          name="end"
-                          type="time"
-                          required
-                          defaultValue={editingClass?.end}
-                        />
                       </Field>
                       <Field label="تاریخ شروع">
                         <PersianDateInput

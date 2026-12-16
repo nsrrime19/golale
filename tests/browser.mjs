@@ -174,11 +174,16 @@ await page.locator('[name="courseId"]').selectOption("c1");
 await page.locator('[name="teacherId"]').selectOption("t1");
 for (const day of ["شنبه", "دوشنبه", "چهارشنبه"])
   await page.getByRole("checkbox", { name: day, exact: true }).check();
-await page.locator('[name="time"]').fill("18:00");
-await page.locator('[name="end"]').fill("19:00");
-await page.getByText("تعیین ساعت جداگانه برای هر روز", { exact: true }).click();
+if (await page.locator('[name="slot-time-1"]').count())
+  throw Error("Unselected weekday has time input");
+for (const index of [0, 2, 4]) {
+  await page.locator(`[name="slot-time-${index}"]`).fill("18:00");
+  await page.locator(`[name="slot-end-${index}"]`).fill("19:00");
+}
 await page.locator('[name="slot-time-2"]').fill("20:00");
 await page.locator('[name="slot-end-2"]').fill("21:00");
+if (await page.locator('[name="time"]').count())
+  throw Error("Redundant general time field");
 await chooseDate("start", "2026-12-15");
 await page.locator('[name="sessions"]').fill("20");
 await page.getByRole("button", { name: "ثبت و ذخیره" }).click();

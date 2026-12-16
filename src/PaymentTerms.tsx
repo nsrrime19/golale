@@ -17,8 +17,11 @@ export function makePlan(
 export function readTerms(f: FormData, base: number) {
   const plan = String(f.get("plan")),
     discount = Number(f.get("discount") || 0),
-    upfront = Number(f.get("upfront") || 0),
-    tuition = base - discount;
+    tuition = base - discount,
+    upfront =
+      plan === "cash" && f.get("cashSettled") === "on"
+        ? tuition
+        : Number(f.get("upfront") || 0);
   if (
     !["cash", "installment"].includes(plan) ||
     ![base, discount, upfront].every(
@@ -66,9 +69,11 @@ export function readTerms(f: FormData, base: number) {
 export function PaymentTerms({
   base,
   student,
+  cashPrice,
   onPlanChange,
 }: {
   base: number;
+  cashPrice?: number;
   student?: Student;
   onPlanChange?: (plan: string) => void;
 }) {
@@ -93,6 +98,15 @@ export function PaymentTerms({
           value={plan}
           onChange={(e) => {
             setPlan(e.target.value);
+            if (!student) {
+              setDiscount(
+                e.target.value === "cash"
+                  ? Math.max(0, base - (cashPrice ?? base))
+                  : 0,
+              );
+              setUpfront(0);
+              setRows(undefined);
+            }
             onPlanChange?.(e.target.value);
           }}
         >
@@ -119,7 +133,16 @@ export function PaymentTerms({
         شهریه اصلی: {num(base)} · تخفیف: {num(discount)} · قابل پرداخت:{" "}
         {num(total)} تومان
       </p>
-      {!student && (
+      {!student && plan === "cash" && (
+        <label className="check-line cash-confirm">
+          <input type="checkbox" name="cashSettled" defaultChecked />
+          تسویه شده؛ کل مبلغ دریافت شد
+          <small>
+            اگر هنوز پرداخت نکرده، تیک را بردارید تا مانده‌دار ثبت شود.
+          </small>
+        </label>
+      )}
+      {!student && plan !== "cash" && (
         <label className="field">
           <span>پیش‌پرداخت دریافت‌شده (تومان)</span>
           <input
