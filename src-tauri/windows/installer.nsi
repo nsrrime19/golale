@@ -491,8 +491,12 @@ Section Install
     Call CreateOrUpdateStartMenuShortcut
   !insertmacro MUI_STARTMENU_WRITE_END
 
-  ; Create during installation too: upgrades may skip the finish page entirely.
-  Call CreateOrUpdateDesktopShortcut
+  ; Explicitly create/repair even in update mode. Upstream helper returns early
+  ; for updates, while this owner requires a desktop launcher after every install.
+  ${If} $NoShortcutMode != 1
+    CreateShortcut "$DESKTOP\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+    !insertmacro SetLnkAppUserModelId "$DESKTOP\${PRODUCTNAME}.lnk"
+  ${EndIf}
 
   !ifmacrodef NSIS_HOOK_POSTINSTALL
     !insertmacro NSIS_HOOK_POSTINSTALL
