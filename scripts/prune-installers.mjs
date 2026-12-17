@@ -2,17 +2,18 @@ import { execFileSync } from "node:child_process";
 const repo = process.env.GITHUB_REPOSITORY || "nsrrime19/golale";
 const api = (args) =>
   execFileSync("gh", ["api", ...args], { encoding: "utf8" });
-const pages = JSON.parse(
-  api([
-    "--paginate",
-    "--slurp",
-    `repos/${repo}/actions/artifacts?per_page=100`,
-  ]),
-);
+const pages = [];
+for (let page = 1; ; page++) {
+  const result = JSON.parse(
+    api([`repos/${repo}/actions/artifacts?per_page=100&page=${page}`]),
+  );
+  pages.push(result);
+  if (result.artifacts.length < 100) break;
+}
 const artifacts = pages
   .flatMap((p) => p.artifacts)
   .filter((a) =>
-    /^golale-(windows-unsigned|android-universal-debug|interface-check)-/.test(
+    /^golale-(windows-unsigned|android-universal-debug|android-arm64-debug|interface-check)-/.test(
       a.name,
     ),
   );
