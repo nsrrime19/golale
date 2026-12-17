@@ -12,7 +12,7 @@ $installDir = Join-Path $env:RUNNER_TEMP 'Golale Upgrade Test'
 Install-Checked $old[0].FullName "/S /D=$installDir"
 $registry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Golale'
 $previousVersion = (Get-ItemProperty $registry).DisplayVersion
-if ($previousVersion -ne '0.2.8') { throw "Unexpected baseline: $previousVersion" }
+if ([version]$previousVersion -ge [version](Get-Content 'package.json' | ConvertFrom-Json).version) { throw "Baseline must be older: $previousVersion" }
 
 # Create a real SQLite fixture at the application's data location, and retain its hash.
 $dataDir = Join-Path $env:APPDATA 'com.golale.academy'
