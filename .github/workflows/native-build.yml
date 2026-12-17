@@ -69,7 +69,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           try {
-            gh run download 49549805396 --repo "$env:GITHUB_REPOSITORY" --name golale-windows-unsigned-19 --dir "$env:RUNNER_TEMP/previous-installer"
+            $artifacts = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts?per_page=100" | ConvertFrom-Json
+            $baseline = $artifacts.artifacts | Where-Object { $_.name -like 'golale-windows-unsigned-*' -and -not $_.expired -and $_.workflow_run.id -ne [long]$env:GITHUB_RUN_ID } | Sort-Object created_at -Descending | Select-Object -First 1
+            if (-not $baseline) { throw 'No previous Windows installer available for upgrade test' }
+            gh run download $baseline.workflow_run.id --repo "$env:GITHUB_REPOSITORY" --name $baseline.name --dir "$env:RUNNER_TEMP/previous-installer"
             if ($LASTEXITCODE -ne 0) { throw 'Unable to download baseline installer' }
             ./scripts/test-windows-upgrade.ps1 -BaselineDirectory "$env:RUNNER_TEMP/previous-installer"
           } catch {
@@ -130,3 +133,16 @@ jobs:
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 7
+
+  retain-latest-installers:
+    needs: [windows, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Keep only the latest two complete native builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/prune-installers.mjs

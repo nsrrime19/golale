@@ -43,6 +43,10 @@ foreach ($attempt in 1..2) {
   Install-Checked $new[0].FullName '/S'
   if ((Get-ItemProperty $registry).DisplayVersion -ne $expectedVersion) { throw 'Version registration was not updated' }
   if ((Get-FileHash (Join-Path $installDir 'golale.exe')).Hash -ne $expectedBinary) { throw "Installed binary differs: registered=$((Get-ItemProperty $registry).InstallLocation); expected=$expectedBinary; actual=$((Get-FileHash (Join-Path $installDir 'golale.exe')).Hash); payload=$payload; installedVersion=$((Get-Item (Join-Path $installDir 'golale.exe')).VersionInfo.ProductVersion); sourceVersion=$((Get-Item $payload).VersionInfo.ProductVersion)" }
+  $desktopShortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Golale.lnk'
+  if (-not (Test-Path $desktopShortcut)) { throw 'Desktop shortcut was not created' }
+  $shell = New-Object -ComObject WScript.Shell
+  if ($shell.CreateShortcut($desktopShortcut).TargetPath -ne (Join-Path $installDir 'golale.exe')) { throw 'Desktop shortcut points to wrong executable' }
   if ((Get-FileHash $db).Hash -ne $before) { throw 'Upgrade modified or deleted the SQLite database' }
 }
 Write-Host "PASS: $previousVersion -> $expectedVersion, same-version repair, custom install path, and unchanged SQLite data"

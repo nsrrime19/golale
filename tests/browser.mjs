@@ -403,8 +403,28 @@ await classCard
   .getByRole("button", { name: "ویرایش برنامه کلاس", exact: true })
   .click();
 await page.locator('.modal [name="notes"]').fill("توضیحات قابل ویرایش کلاس");
+await page.locator('.modal [name="name"]').fill("کلاس اصلاح شده");
+await page.locator('.modal [name="sessions"]').fill("25");
+await page.locator('.modal [name="slot-time-2"]').fill("20:15");
+await page.locator('.modal [name="slot-end-2"]').fill("21:15");
 await page.getByRole("button", { name: "ثبت و ذخیره", exact: true }).click();
 await page.getByText("توضیحات قابل ویرایش کلاس", { exact: true }).waitFor();
+await page.reload();
+await navigate("کلاس‌ها و برنامه‌ها");
+const edited = page
+  .locator(".class-card")
+  .filter({ hasText: "کلاس اصلاح شده" });
+await edited
+  .getByRole("button", { name: "ویرایش برنامه کلاس", exact: true })
+  .click();
+if ((await page.locator('.modal [name="sessions"]').inputValue()) !== "25")
+  throw Error("Class edit not persisted");
+if (
+  (await page.locator('.modal [name="slot-time-2"]').inputValue()) !== "20:15"
+)
+  throw Error("Edited weekday time not persisted");
+await page.getByRole("button", { name: "بستن پنجره", exact: true }).click();
+
 if (errors.length) throw Error(errors.join("\n"));
 console.log(
   "PASS: desktop/mobile, registration, persistence, payment, attendance, course creation, Excel download, no runtime errors",

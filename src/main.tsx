@@ -1,3 +1,4 @@
+import { updateClassroom } from "./classrooms";
 import { ClassRegister } from "./ClassRegister";
 import { PaymentTerms, readTerms } from "./PaymentTerms";
 import { EnrollmentReceipt } from "./EnrollmentReceipt";
@@ -531,8 +532,8 @@ function App({
         const index = weekdays.indexOf(day);
         return {
           day,
-          time: get(`slot-time-${index}`) || get("time"),
-          end: get(`slot-end-${index}`) || get("end"),
+          time: (get(`slot-time-${index}`) || get("time")).slice(0, 5),
+          end: (get(`slot-end-${index}`) || get("end")).slice(0, 5),
         };
       });
       if (
@@ -556,6 +557,7 @@ function App({
         sessions: amount("sessions"),
       };
       if (
+        modal === "class" &&
         d.classes.some(
           (c) => c.id !== classroom.id && classesOverlap(c, classroom),
         )
@@ -566,20 +568,12 @@ function App({
         return;
       }
       if (modal === "editclass") {
-        if (
-          d.students.some(
-            (s) =>
-              s.classId === classroom.id && s.courseId !== classroom.courseId,
-          )
-        ) {
-          setError(
-            "این کلاس هنرجوی ثبت‌نام‌شده دارد؛ رشته آن را نمی‌توان تغییر داد.",
-          );
+        try {
+          d.classes = updateClassroom(d, classroom).classes;
+        } catch (e) {
+          setError((e as Error).message);
           return;
         }
-        d.classes = d.classes.map((c) =>
-          c.id === classroom.id ? classroom : c,
-        );
       } else d.classes.push(classroom);
     } else if (["payment", "expense", "teacherpay"].includes(modal)) {
       if (!get("date") || get("date") > today()) {
@@ -2179,7 +2173,7 @@ function App({
                 ) : null;
               })()
             ) : (
-              <form onSubmit={saveForm}>
+              <form key={`${modal}:${editingClassId}`} onSubmit={saveForm}>
                 <div className="form-grid">
                   {modal === "student" && (
                     <>
