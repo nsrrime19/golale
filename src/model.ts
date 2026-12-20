@@ -1,5 +1,7 @@
 export type Installment = { id: string; amount: number; due: string };
 export type Student = {
+  birthDate?: string;
+  issuancePlace?: string;
   fatherName?: string;
   discount?: number;
   originalTuition?: number;
@@ -48,6 +50,7 @@ export type Makeup = {
 };
 export type Holiday = { date: string; title: string };
 export type Classroom = {
+  finish?: string;
   slots?: ClassSlot[];
   notes?: string;
   makeups?: Makeup[];
@@ -355,15 +358,24 @@ export function validData(x: unknown): x is Data {
               s.installments.every(
                 (i) =>
                   strings(i, ["id", "due"]) &&
-                  date(i.due) &&
+                  (!i.due || date(i.due)) &&
                   integer(i.amount, 1),
               ) &&
               s.installments.reduce((n, i) => n + i.amount, 0) === s.tuition &&
               s.installments.every(
-                (i, index, list) => !index || i.due >= list[index - 1].due,
+                (i, index, list) =>
+                  !index ||
+                  !i.due ||
+                  !list[index - 1].due ||
+                  i.due >= list[index - 1].due,
               ))) &&
           (s.originalTuition === undefined ||
             (integer(s.originalTuition) && s.originalTuition >= s.tuition)) &&
+          (s.birthDate === undefined ||
+            !s.birthDate ||
+            (date(s.birthDate) && s.birthDate <= today())) &&
+          (s.issuancePlace === undefined ||
+            typeof s.issuancePlace === "string") &&
           (s.fatherName === undefined || typeof s.fatherName === "string") &&
           (s.documentsReceived === undefined ||
             typeof s.documentsReceived === "boolean") &&
@@ -411,6 +423,9 @@ export function validData(x: unknown): x is Data {
             "end",
             "start",
           ]) &&
+          (c.finish === undefined ||
+            !c.finish ||
+            (date(c.finish) && c.finish >= c.start)) &&
           (c.notes === undefined || typeof c.notes === "string") &&
           (c.slots === undefined ||
             (Array.isArray(c.slots) &&
@@ -528,7 +543,9 @@ export function validData(x: unknown): x is Data {
             )),
       ) &&
       d.classes.every(
-        (c) => exists(d.courses, c.courseId) && exists(d.teachers, c.teacherId),
+        (c) =>
+          exists(d.courses, c.courseId) &&
+          (!c.teacherId || exists(d.teachers, c.teacherId)),
       ) &&
       d.students.every(
         (s) =>
@@ -588,6 +605,7 @@ export function classesOverlap(
   b: Pick<Classroom, "days" | "teacherId" | "time" | "end" | "slots">,
 ): boolean {
   return (
+    !!a.teacherId &&
     a.teacherId === b.teacherId &&
     a.days.some((day) => {
       const x = classSlot(a, day),

@@ -1,3 +1,4 @@
+import { PersianDateInput } from "./PersianDateInput";
 import { useState } from "react";
 import { type Data, type Student, type Teacher } from "./model";
 import { PaymentTerms, readTerms } from "./PaymentTerms";
@@ -63,6 +64,8 @@ export function RecordEditor({
                 ...terms,
                 name: get("name"),
                 fatherName: get("fatherName"),
+                birthDate: get("birthDate"),
+                issuancePlace: get("issuancePlace"),
                 nationalId,
                 phone,
                 notes: get("notes"),
@@ -91,6 +94,23 @@ export function RecordEditor({
       <div className="form-grid">
         {field("نام و نام خانوادگی", "name", entity.name, true)}
         {student && field("نام پدر", "fatherName", student.fatherName || "")}
+        {student && (
+          <>
+            <label className="field">
+              <span>تاریخ تولد (اختیاری)</span>
+              <PersianDateInput
+                name="birthDate"
+                defaultValue={student.birthDate}
+                max={new Date().toISOString().slice(0, 10)}
+              />
+            </label>
+            {field(
+              "محل صدور شناسنامه",
+              "issuancePlace",
+              student.issuancePlace || "",
+            )}
+          </>
+        )}
         {field("شماره تماس", "phone", entity.phone, Boolean(student), "tel")}
         {field(
           "کد ملی",

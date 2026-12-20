@@ -1,3 +1,4 @@
+import { ClassRoster } from "./ClassRoster";
 import { updateClassroom } from "./classrooms";
 import { ClassRegister } from "./ClassRegister";
 import { PaymentTerms, readTerms } from "./PaymentTerms";
@@ -268,9 +269,12 @@ function App({
     setNotice(false);
     setToast("");
   };
+  const [catalogView, setCatalogView] = useState("cards");
+  const [reuseStudent, setReuseStudent] = useState("");
   const open = (m: string) => {
     if (m === "student") {
       setRegistrationCourse("");
+      setReuseStudent("");
       setRegistrationPlan("installment");
     }
     if (m !== "editclass") setEditingClassId("");
@@ -458,10 +462,20 @@ function App({
         setError((e as Error).message);
         return;
       }
+      if (get("birthDate") && get("birthDate") > today()) {
+        setError("تاریخ تولد نمی‌تواند در آینده باشد.");
+        return;
+      }
+      if (get("receivedDate") > today()) {
+        setError("تاریخ دریافت نمی‌تواند در آینده باشد.");
+        return;
+      }
       const { upfront, ...contract } = terms;
       d.students.push({
         ...contract,
         fatherName: get("fatherName"),
+        birthDate: get("birthDate"),
+        issuancePlace: get("issuancePlace"),
         documentsReceived: f.get("documentsReceived") === "on",
         id,
         name: get("name"),
@@ -479,8 +493,8 @@ function App({
           studentId: id,
           teacherId: "",
           amount: upfront,
-          date: today(),
-          note: "پیش‌پرداخت هنگام ثبت‌نام",
+          date: get("receivedDate") || today(),
+          note: "دریافت شهریه هنگام ثبت‌نام",
           method: "ثبت هنگام ثبت‌نام",
         });
     } else if (modal === "assignment") {
@@ -524,6 +538,10 @@ function App({
         return;
       }
       const orderedDays = weekdays.filter((day) => days.includes(day));
+      if (get("finish") && get("finish") < get("start")) {
+        setError("تاریخ پایان دوره نباید قبل از شروع باشد.");
+        return;
+      }
       if (modal === "editclass" && !editingClass) {
         setError("کلاس مورد نظر پیدا نشد.");
         return;
@@ -545,6 +563,7 @@ function App({
       const classroom = {
         slots,
         notes: get("notes"),
+        finish: get("finish"),
         makeups: editingClass?.makeups,
         id: modal === "editclass" ? editingClassId : id,
         name: get("name"),
@@ -659,6 +678,23 @@ function App({
     ) : (
       <input
         name={name}
+        defaultValue={
+          modal === "student" &&
+          reuseStudent &&
+          [
+            "name",
+            "fatherName",
+            "nationalId",
+            "phone",
+            "issuancePlace",
+          ].includes(name)
+            ? String(
+                (data.students.find((s) => s.id === reuseStudent) as any)?.[
+                  name
+                ] || "",
+              )
+            : undefined
+        }
         type={type}
         required={required}
         placeholder={placeholder}
@@ -1173,8 +1209,30 @@ function App({
               <StudentTable />
             </section>
           )}
+          {(page === "courses" || page === "classes") && (
+            <div className="view-switch">
+              <button
+                className="btn secondary"
+                aria-pressed={catalogView === "cards"}
+                onClick={() => setCatalogView("cards")}
+              >
+                نمای کارتی
+              </button>
+              <button
+                className="btn secondary"
+                aria-pressed={catalogView === "list"}
+                onClick={() => setCatalogView("list")}
+              >
+                نمای لیستی
+              </button>
+            </div>
+          )}
           {page === "courses" && (
-            <div className="cards-grid">
+            <div
+              className={
+                "cards-grid " + (catalogView === "list" ? "catalog-list" : "")
+              }
+            >
               {data.courses.map((c) => (
                 <section className="panel course-card" key={c.id}>
                   <span className={"large-icon " + c.color}>
@@ -1212,7 +1270,11 @@ function App({
             </div>
           )}
           {page === "teachers" && (
-            <div className="cards-grid">
+            <div
+              className={
+                "cards-grid " + (catalogView === "list" ? "catalog-list" : "")
+              }
+            >
               {activeTeachers.map((t, i) => (
                 <section className="panel teacher-card" key={t.id}>
                   <span className={"big-avatar av" + (i % 4)}>{t.name[0]}</span>
@@ -1266,7 +1328,11 @@ function App({
             </div>
           )}
           {page === "classes" && (
-            <div className="cards-grid">
+            <div
+              className={
+                "cards-grid " + (catalogView === "list" ? "catalog-list" : "")
+              }
+            >
               {data.classes.map((c) => (
                 <section className="panel class-card" key={c.id}>
                   <div className="class-top">
@@ -1280,10 +1346,10 @@ function App({
                   <h2>{c.name}</h2>
                   <p>
                     <GraduationCap size={16} />
-                    {teacher(c.teacherId)?.name}
+                    {teacher(c.teacherId)?.name || "استاد تعیین نشده"}
                   </p>
                   <button
-                    className="text-btn class-edit-btn"
+                    className="btn secondary class-edit-btn"
                     onClick={() => {
                       setEditingClassId(c.id);
                       open("editclass");
@@ -1324,6 +1390,11 @@ function App({
                     <span>شروع دوره</span>
                     <b>{dateFa(c.start)}</b>
                   </div>
+                  <div className="price-row">
+                    <span>پایان دوره</span>
+                    <b>{dateFa(c.finish || "")}</b>
+                  </div>
+                  <ClassRoster data={data} classroom={c} save={persist} />
                   <div className="price-row">
                     <span>هنرجویان کلاس</span>
                     <b>
@@ -2009,6 +2080,12 @@ function App({
                     تخفیف<b>{money(selected.discount || 0)}</b>
                   </span>
                   <span>
+                    تاریخ تولد<b>{dateFa(selected.birthDate || "")}</b>
+                  </span>
+                  <span>
+                    محل صدور شناسنامه<b>{selected.issuancePlace || "—"}</b>
+                  </span>
+                  <span>
                     کد ملی<b>{selected.nationalId || "—"}</b>
                   </span>
                   <span>
@@ -2173,10 +2250,54 @@ function App({
                 ) : null;
               })()
             ) : (
-              <form key={`${modal}:${editingClassId}`} onSubmit={saveForm}>
+              <form
+                key={`${modal}:${editingClassId}:${reuseStudent}`}
+                onSubmit={saveForm}
+              >
                 <div className="form-grid">
                   {modal === "student" && (
                     <>
+                      <Field label="ثبت‌نام از پروندهٔ قبلی">
+                        <select
+                          value={reuseStudent}
+                          onChange={(e) => setReuseStudent(e.target.value)}
+                        >
+                          <option value="">هنرجوی جدید</option>
+                          {activeStudents
+                            .filter(
+                              (s, i, list) =>
+                                list.findIndex(
+                                  (x) => x.nationalId === s.nationalId,
+                                ) === i,
+                            )
+                            .map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.name} · {s.nationalId}
+                              </option>
+                            ))}
+                        </select>
+                      </Field>
+                      <Field label="تاریخ تولد (اختیاری)">
+                        <PersianDateInput
+                          name="birthDate"
+                          defaultValue={
+                            data.students.find((s) => s.id === reuseStudent)
+                              ?.birthDate
+                          }
+                          max={today()}
+                        />
+                      </Field>
+                      <Field label="محل صدور شناسنامه">
+                        {input("issuancePlace", "text", false)}
+                      </Field>
+                      <Field label="تاریخ دریافت شهریه">
+                        <PersianDateInput
+                          name="receivedDate"
+                          defaultValue={today()}
+                          max={today()}
+                          required
+                        />
+                      </Field>
                       <Field label="نام و نام خانوادگی">{input("name")}</Field>
                       <Field label="نام پدر">
                         {input("fatherName", "text", false)}
@@ -2302,12 +2423,9 @@ function App({
                       <Field label="استاد">
                         <select
                           name="teacherId"
-                          required
                           defaultValue={editingClass?.teacherId || ""}
                         >
-                          <option value="" disabled>
-                            انتخاب استاد
-                          </option>
+                          <option value="">استاد هنوز مشخص نیست</option>
                           {activeTeachers.map((t) => (
                             <option key={t.id} value={t.id}>
                               {t.name}
@@ -2334,6 +2452,12 @@ function App({
                           name="start"
                           required
                           defaultValue={editingClass?.start}
+                        />
+                      </Field>
+                      <Field label="تاریخ پایان دوره">
+                        <PersianDateInput
+                          name="finish"
+                          defaultValue={editingClass?.finish}
                         />
                       </Field>
                       <Field label="تعداد جلسات">

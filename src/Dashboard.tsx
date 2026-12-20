@@ -30,6 +30,8 @@ export function Dashboard({
       .filter(
         (c) =>
           classOnDay(c, dayName) &&
+          c.start <= today() &&
+          (!c.finish || c.finish >= today()) &&
           !c.makeups?.some((m) => m.originalDate === today()),
       )
       .map((c) => ({ ...c, ...classSlot(c, dayName) })),

@@ -202,3 +202,36 @@ test("cash settlement posts full net tuition only when explicitly checked", () =
   f.delete("cashSettled");
   assert.equal(readTerms(f, 1000).upfront, 0);
 });
+test("birth date, issuance place, unassigned teacher and course end survive validation", () => {
+  const { d, s } = fixture();
+  s.birthDate = "2000-05-10";
+  s.issuancePlace = "تهران";
+  d.classes[0].teacherId = "";
+  d.classes[0].finish = "2027-12-01";
+  assert.ok(validData(d));
+  d.classes[0].finish = "1900-01-01";
+  assert.equal(validData(d), false);
+});
+test("installment registration without deadline keeps exact amounts and no automatic income", () => {
+  const f = new FormData();
+  f.set("plan", "installment");
+  f.set("installments", "3");
+  const terms = readTerms(f, 1000000);
+  assert.equal(terms.installments?.length, 3);
+  assert.equal(
+    terms.installments?.reduce((n, i) => n + i.amount, 0),
+    1000000,
+  );
+  assert.ok(terms.installments?.every((i) => i.due === ""));
+  assert.equal(terms.upfront, 0);
+  const { d, s } = fixture();
+  s.discount = 0;
+  s.originalTuition = 1000000;
+  s.tuition = 1000000;
+  s.installments = terms.installments;
+  assert.ok(validData(d));
+});
+test("unassigned teachers do not cause false timetable conflicts", () => {
+  const c = { teacherId: "", days: ["شنبه"], time: "09:00", end: "11:00" };
+  assert.equal(classesOverlap(c, c), false);
+});

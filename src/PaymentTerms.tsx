@@ -48,7 +48,7 @@ export function readTerms(f: FormData, base: number) {
           !i.id ||
           !Number.isSafeInteger(i.amount) ||
           i.amount < 1 ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(i.due),
+          (!!i.due && !/^\d{4}-\d{2}-\d{2}$/.test(i.due)),
       ) ||
       new Set(installments.map((i) => i.id)).size !== installments.length ||
       installments.reduce((n, i) => n + i.amount, 0) !== tuition
@@ -178,7 +178,7 @@ export function PaymentTerms({
             />
           </label>
           <label className="field">
-            <span>سررسید اولین قسط</span>
+            <span>سررسید اولین قسط (اختیاری)</span>
             <PersianDateInput
               name="due"
               value={due}
@@ -186,7 +186,7 @@ export function PaymentTerms({
                 setDue(v);
                 setRows(undefined);
               }}
-              label="سررسید اولین قسط"
+              label="سررسید اولین قسط (اختیاری)"
             />
           </label>
           <button

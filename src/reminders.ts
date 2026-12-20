@@ -19,6 +19,7 @@ export function upcomingReminders(data: Data, now = new Date()): Reminder[] {
     for (const c of data.classes) {
       if (
         c.start > iso ||
+        (c.finish && c.finish < iso) ||
         !c.days.includes(weekday) ||
         data.holidays?.some((h) => h.date === iso) ||
         c.makeups?.some((m) => m.originalDate === iso) ||

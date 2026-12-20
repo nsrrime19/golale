@@ -1041,3 +1041,139 @@ select,
   height: 1em;
   vertical-align: baseline;
 }
+.view-switch {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.view-switch [aria-pressed="true"] {
+  background: #dce6cf;
+  border-color: #547949;
+}
+.catalog-list {
+  grid-template-columns: 1fr !important;
+}
+.catalog-list .class-card,
+.catalog-list .course-card {
+  padding: 18px 22px;
+}
+.catalog-list .large-icon {
+  display: none;
+}
+.catalog-list .price-row {
+  display: inline-flex;
+  gap: 14px;
+  margin-inline-end: 24px;
+}
+.catalog-list .class-top {
+  float: left;
+}
+.attendance-sheet {
+  background: white;
+  color: #111;
+  padding: 12px;
+  margin: 18px 0;
+  min-width: 1000px;
+  font-size: 12px;
+}
+.register-paper {
+  overflow: auto;
+}
+.attendance-sheet h2 {
+  text-align: center;
+  font-size: 19px;
+}
+.sheet-fields {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1.3px solid #1f3864;
+  padding: 9px;
+  margin: 12px 0;
+}
+.attendance-sheet table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.attendance-sheet th {
+  background: #1f3864;
+  color: white;
+  text-align: center;
+  padding: 5px 2px;
+  font-size: 11px;
+  border: 1px solid #a9bbdd;
+}
+.attendance-sheet td {
+  border: 1px solid #a9bbdd;
+  height: 25px;
+  padding: 2px;
+  text-align: center;
+  font-size: 10px;
+}
+.attendance-sheet tbody tr:nth-child(even) td {
+  background: #f5f8fd;
+}
+.attendance-sheet .sheet-date {
+  background: white;
+  color: #1f3864;
+  height: 38px;
+}
+.sheet-row {
+  width: 30px;
+}
+.sheet-name {
+  width: 170px;
+}
+.sheet-note {
+  width: 110px;
+}
+.sheet-signatures {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+}
+.sheet-signatures span {
+  border: 1.3px solid #1f3864;
+  width: 200px;
+  height: 55px;
+  padding: 6px;
+}
+@media print {
+  @page class-register-page {
+    size: A4 landscape;
+    margin: 7mm;
+  }
+  body.printing-register {
+    page: class-register-page;
+  }
+  body.printing-register .register-paper {
+    overflow: visible;
+  }
+  body.printing-register .attendance-sheet {
+    page: class-register-page;
+    break-after: page;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body.printing-register .attendance-sheet:last-child {
+    break-after: auto;
+  }
+  body.printing-register .attendance-sheet td {
+    height: 6.6mm;
+    padding: 0;
+  }
+  body.printing-register .sheet-row {
+    width: 8mm;
+  }
+  body.printing-register .sheet-name {
+    width: 44mm;
+  }
+  body.printing-register .sheet-note {
+    width: 22mm;
+  }
+}

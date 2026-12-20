@@ -407,6 +407,7 @@ await page.locator('.modal [name="name"]').fill("کلاس اصلاح شده");
 await page.locator('.modal [name="sessions"]').fill("25");
 await page.locator('.modal [name="slot-time-2"]').fill("20:15");
 await page.locator('.modal [name="slot-end-2"]').fill("21:15");
+await page.locator('.modal [name="teacherId"]').selectOption("");
 await page.getByRole("button", { name: "ثبت و ذخیره", exact: true }).click();
 await page.getByText("توضیحات قابل ویرایش کلاس", { exact: true }).waitFor();
 await page.reload();
@@ -425,6 +426,22 @@ if (
   throw Error("Edited weekday time not persisted");
 await page.getByRole("button", { name: "بستن پنجره", exact: true }).click();
 
+await navigate("کلاس‌ها و برنامه‌ها");
+await page.getByRole("button", { name: "نمای لیستی", exact: true }).click();
+await page.locator(".catalog-list").waitFor();
+await page.getByRole("button", { name: "نمای کارتی", exact: true }).click();
+await navigate("هنرجویان");
+await page.getByRole("button", { name: "افزودن هنرجو", exact: true }).click();
+await page.locator(".modal select").first().selectOption(testStudent.id);
+if (
+  (await page.locator('.modal [name="nationalId"]').inputValue()) !==
+  testStudent.nationalId
+)
+  throw Error("Existing student identity not reused");
+await page.locator('.modal [name="issuancePlace"]').fill("تهران");
+if ((await page.locator('.modal [name="birthDate"]').count()) !== 1)
+  throw Error("Birth date field missing");
+await page.getByRole("button", { name: "بستن پنجره", exact: true }).click();
 if (errors.length) throw Error(errors.join("\n"));
 console.log(
   "PASS: desktop/mobile, registration, persistence, payment, attendance, course creation, Excel download, no runtime errors",

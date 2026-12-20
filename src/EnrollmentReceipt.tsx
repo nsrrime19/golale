@@ -91,9 +91,11 @@ export function EnrollmentReceipt({
           </p>
         </>
       )}
-      <p className="signature-line">
-        امضای هنرجو / ولی: ...........................　 مهر و امضای آموزشگاه:
-        ...........................
+      <p>
+        تاریخ شروع دوره: <b>{dateFa(classroom?.start || "")}</b>
+      </p>
+      <p>
+        تاریخ پایان دوره: <b>{dateFa(classroom?.finish || "")}</b>
       </p>
       <button className="btn primary full" onClick={() => window.print()}>
         چاپ / ذخیره PDF

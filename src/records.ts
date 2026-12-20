@@ -20,9 +20,15 @@ export function createInstallments(
     count < 1 ||
     count > 60 ||
     total < count ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(first)
+    (!!first && !/^\d{4}-\d{2}-\d{2}$/.test(first))
   )
     throw new Error("مبلغ، تعداد اقساط (۱ تا ۶۰) و سررسید اول را بررسی کنید.");
+  if (!first)
+    return Array.from({ length: count }, (_, i) => ({
+      id: uid(),
+      amount: Math.floor(total / count) + (i < total % count ? 1 : 0),
+      due: "",
+    }));
   const parsed = new Date(first + "T12:00:00Z");
   if (
     !Number.isFinite(parsed.getTime()) ||
@@ -144,6 +150,6 @@ export function deleteRecord(
 }
 export function nextDue(d: Data, s: Student) {
   return s.installments?.length
-    ? installmentStatus(d, s).find((i) => i.remaining > 0)?.due || ""
+    ? installmentStatus(d, s).find((i) => i.remaining > 0 && i.due)?.due || ""
     : s.due;
 }
