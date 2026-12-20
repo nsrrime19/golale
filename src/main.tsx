@@ -1,3 +1,4 @@
+import { ExistingEnrollment, TemporaryEnrollment } from "./EnrollmentOptions";
 import { ClassRoster } from "./ClassRoster";
 import { updateClassroom } from "./classrooms";
 import { ClassRegister } from "./ClassRegister";
@@ -270,11 +271,9 @@ function App({
     setToast("");
   };
   const [catalogView, setCatalogView] = useState("cards");
-  const [reuseStudent, setReuseStudent] = useState("");
   const open = (m: string) => {
     if (m === "student") {
       setRegistrationCourse("");
-      setReuseStudent("");
       setRegistrationPlan("installment");
     }
     if (m !== "editclass") setEditingClassId("");
@@ -678,23 +677,6 @@ function App({
     ) : (
       <input
         name={name}
-        defaultValue={
-          modal === "student" &&
-          reuseStudent &&
-          [
-            "name",
-            "fatherName",
-            "nationalId",
-            "phone",
-            "issuancePlace",
-          ].includes(name)
-            ? String(
-                (data.students.find((s) => s.id === reuseStudent) as any)?.[
-                  name
-                ] || "",
-              )
-            : undefined
-        }
         type={type}
         required={required}
         placeholder={placeholder}
@@ -761,6 +743,9 @@ function App({
                     </span>
                     <div>
                       <b>{s.name}</b>
+                      {s.provisional && (
+                        <small className="badge neutral">ثبت‌نام موقت</small>
+                      )}
                       <small>{s.phone || "اطلاعات نمایشی"}</small>
                       <small
                         className={
@@ -1156,6 +1141,14 @@ function App({
                     خروجی اکسل
                   </button>
                 )}
+                {(page === "students" || page === "dashboard") && (
+                  <button
+                    className="btn secondary"
+                    onClick={() => open("temporary")}
+                  >
+                    ثبت‌نام موقت
+                  </button>
+                )}
                 <button
                   className="btn primary"
                   onClick={() =>
@@ -1254,9 +1247,17 @@ function App({
                     <span>شهریه اقساطی</span>
                     <b>{money(c.installment)}</b>
                   </div>
+                  <ExistingEnrollment
+                    data={data}
+                    courseId={c.id}
+                    save={persist}
+                  />
                   <button
                     className="btn secondary full"
-                    onClick={() => open("student")}
+                    onClick={() => {
+                      open("student");
+                      setRegistrationCourse(c.id);
+                    }}
                   >
                     <Plus size={16} />
                     ثبت‌نام هنرجو
@@ -1812,6 +1813,7 @@ function App({
                     teacherprofile: "پرونده استاد",
                     class: "تعریف کلاس جدید",
                     editclass: "ویرایش برنامه کلاس",
+                    temporary: "ثبت‌نام موقت",
                     payment: "ثبت دریافت شهریه",
                     expense: "ثبت هزینه آموزشگاه",
                     teacherpay: "پرداخت به استاد",
@@ -1898,6 +1900,18 @@ function App({
                     setSelected(null);
                     notify("ثبت‌نام لغو و کسر مبلغ ثبت شد");
                   }
+                }}
+              />
+            ) : modal === "temporary" ? (
+              <TemporaryEnrollment
+                data={data}
+                save={async (next) => {
+                  if (await persist(next)) {
+                    setModal("");
+                    notify("ثبت‌نام موقت و بیعانه ذخیره شد");
+                    return true;
+                  }
+                  return false;
                 }}
               />
             ) : modal === "deletedrecords" ? (
@@ -2031,7 +2045,9 @@ function App({
                     className="btn secondary"
                     onClick={() => open("editstudent")}
                   >
-                    ویرایش اطلاعات هنرجو
+                    {selected.provisional
+                      ? "تکمیل ثبت‌نام موقت"
+                      : "ویرایش اطلاعات هنرجو"}
                   </button>
                   <button
                     className="btn secondary"
@@ -2250,42 +2266,12 @@ function App({
                 ) : null;
               })()
             ) : (
-              <form
-                key={`${modal}:${editingClassId}:${reuseStudent}`}
-                onSubmit={saveForm}
-              >
+              <form key={`${modal}:${editingClassId}`} onSubmit={saveForm}>
                 <div className="form-grid">
                   {modal === "student" && (
                     <>
-                      <Field label="ثبت‌نام از پروندهٔ قبلی">
-                        <select
-                          value={reuseStudent}
-                          onChange={(e) => setReuseStudent(e.target.value)}
-                        >
-                          <option value="">هنرجوی جدید</option>
-                          {activeStudents
-                            .filter(
-                              (s, i, list) =>
-                                list.findIndex(
-                                  (x) => x.nationalId === s.nationalId,
-                                ) === i,
-                            )
-                            .map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.name} · {s.nationalId}
-                              </option>
-                            ))}
-                        </select>
-                      </Field>
                       <Field label="تاریخ تولد (اختیاری)">
-                        <PersianDateInput
-                          name="birthDate"
-                          defaultValue={
-                            data.students.find((s) => s.id === reuseStudent)
-                              ?.birthDate
-                          }
-                          max={today()}
-                        />
+                        <PersianDateInput name="birthDate" max={today()} />
                       </Field>
                       <Field label="محل صدور شناسنامه">
                         {input("issuancePlace", "text", false)}

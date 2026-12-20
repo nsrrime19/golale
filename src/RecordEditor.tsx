@@ -62,6 +62,7 @@ export function RecordEditor({
               {
                 ...student,
                 ...terms,
+                provisional: false,
                 name: get("name"),
                 fatherName: get("fatherName"),
                 birthDate: get("birthDate"),
@@ -131,8 +132,19 @@ export function RecordEditor({
               <span>رشته آموزشی</span>
               <select
                 value={courseId}
-                onChange={(e) => setCourseId(e.target.value)}
+                required
+                onChange={(e) => {
+                  setCourseId(e.target.value);
+                  if (student?.provisional)
+                    setBase(
+                      data.courses.find((c) => c.id === e.target.value)
+                        ?.installment || 0,
+                    );
+                }}
               >
+                <option value="" disabled>
+                  انتخاب دوره برای قطعی کردن ثبت‌نام
+                </option>
                 {data.courses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}

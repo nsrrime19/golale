@@ -1,5 +1,6 @@
 export type Installment = { id: string; amount: number; due: string };
 export type Student = {
+  provisional?: boolean;
   birthDate?: string;
   issuancePlace?: string;
   fatherName?: string;
@@ -348,6 +349,7 @@ export function validData(x: unknown): x is Data {
             "due",
             "notes",
           ]) &&
+          (s.provisional === undefined || typeof s.provisional === "boolean") &&
           (s.deleted === undefined || typeof s.deleted === "boolean") &&
           (s.installments === undefined ||
             (Array.isArray(s.installments) &&
@@ -536,7 +538,7 @@ export function validData(x: unknown): x is Data {
     return (
       d.students.every(
         (s) =>
-          exists(d.courses, s.courseId) &&
+          ((s.provisional && !s.courseId) || exists(d.courses, s.courseId)) &&
           (!s.classId ||
             d.classes.some(
               (c) => c.id === s.classId && c.courseId === s.courseId,

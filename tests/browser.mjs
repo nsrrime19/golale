@@ -432,16 +432,39 @@ await page.locator(".catalog-list").waitFor();
 await page.getByRole("button", { name: "نمای کارتی", exact: true }).click();
 await navigate("هنرجویان");
 await page.getByRole("button", { name: "افزودن هنرجو", exact: true }).click();
-await page.locator(".modal select").first().selectOption(testStudent.id);
-if (
-  (await page.locator('.modal [name="nationalId"]').inputValue()) !==
-  testStudent.nationalId
-)
-  throw Error("Existing student identity not reused");
+if (await page.getByText("ثبت‌نام از پروندهٔ قبلی", { exact: true }).count())
+  throw Error("Old enrollment selector remains in general form");
 await page.locator('.modal [name="issuancePlace"]').fill("تهران");
 if ((await page.locator('.modal [name="birthDate"]').count()) !== 1)
   throw Error("Birth date field missing");
 await page.getByRole("button", { name: "بستن پنجره", exact: true }).click();
+await page.getByRole("button", { name: "ثبت‌نام موقت", exact: true }).click();
+await page.locator('.modal [name="name"]').fill("هنرجوی موقت آزمایشی");
+await page.locator('.modal [name="deposit"]').fill("500000");
+const beforeTemporary = income(await snapshot());
+await page
+  .getByRole("button", { name: "ذخیره ثبت‌نام موقت و بیعانه", exact: true })
+  .click();
+await page.getByText("هنرجوی موقت آزمایشی", { exact: true }).click();
+await page
+  .getByRole("button", { name: "تکمیل ثبت‌نام موقت", exact: true })
+  .click();
+await page.locator('.modal [name="nationalId"]').fill("1231231231");
+await page.locator('.modal [name="phone"]').fill("09121112222");
+await page.locator(".modal select").first().selectOption("c1");
+await page.getByRole("button", { name: "ذخیره تغییرات", exact: true }).click();
+await page
+  .getByRole("button", { name: "ویرایش اطلاعات هنرجو", exact: true })
+  .waitFor();
+if (income(await snapshot()) !== beforeTemporary + 500000)
+  throw Error("Temporary deposit lost or counted twice");
+await page.getByRole("button", { name: "بستن پنجره", exact: true }).click();
+await navigate("رشته‌ها و دوره‌ها");
+await page
+  .getByText("افزودن هنرجوی موجود به دوره", { exact: true })
+  .first()
+  .click();
+await page.getByRole("button", { name: "نمای لیستی", exact: true }).waitFor();
 if (errors.length) throw Error(errors.join("\n"));
 console.log(
   "PASS: desktop/mobile, registration, persistence, payment, attendance, course creation, Excel download, no runtime errors",

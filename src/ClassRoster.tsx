@@ -1,3 +1,4 @@
+import { ExistingEnrollment } from "./EnrollmentOptions";
 import { useState } from "react";
 import { type Data, type Classroom } from "./model";
 export function ClassRoster({
@@ -65,6 +66,12 @@ export function ClassRoster({
           ذخیره فهرست هنرجویان
         </button>
       </form>
+      <ExistingEnrollment
+        data={data}
+        courseId={classroom.courseId}
+        classId={classroom.id}
+        save={save}
+      />
     </details>
   );
 }
