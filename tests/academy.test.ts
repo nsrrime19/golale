@@ -31,7 +31,7 @@ function fixture() {
   s.originalTuition = 10000000;
   s.tuition = 9000000;
   s.plan = "installment";
-  s.installments = makePlan(s.tuition, 2, "2026-12-20", 1000000);
+  s.installments = makePlan(s.tuition, 2, today(), 1000000);
   d.transactions.push({
     id: "upfront",
     kind: "income",

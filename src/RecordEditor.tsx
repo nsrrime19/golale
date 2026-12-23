@@ -73,6 +73,7 @@ export function RecordEditor({
                 courseId,
                 classId: get("classId"),
                 documentsReceived: f.get("documentsReceived") === "on",
+                documentsNotes: get("documentsNotes"),
               },
               reset,
             );
@@ -198,13 +199,24 @@ export function RecordEditor({
                 مدارک تحویل شده است
               </label>
             </label>
+            <label className="field">
+              <span>توضیحات مدارک</span>
+              <textarea
+                name="documentsNotes"
+                rows={3}
+                defaultValue={student.documentsNotes || ""}
+              />
+            </label>
             <p className="form-note">
               با تغییر برنامه اقساط، مبالغ دریافتی قبلی حفظ و به‌ترتیب سررسید
               منظور می‌شوند. برای اصلاح دریافت واقعی از امور مالی استفاده کنید.
             </p>
           </>
         )}
-        {field("توضیحات", "notes", entity.notes || "")}
+        <label className="field">
+          <span>{student ? "توضیحات هنرجو" : "توضیحات"}</span>
+          <textarea name="notes" rows={3} defaultValue={entity.notes || ""} />
+        </label>
       </div>
       {error && (
         <p role="alert" className="form-error">

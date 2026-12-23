@@ -1,3 +1,4 @@
+import { StudentNotes, StudentPaymentEntry } from "./StudentNotes";
 import { ExistingEnrollment, TemporaryEnrollment } from "./EnrollmentOptions";
 import { ClassRoster } from "./ClassRoster";
 import { updateClassroom } from "./classrooms";
@@ -476,6 +477,7 @@ function App({
         birthDate: get("birthDate"),
         issuancePlace: get("issuancePlace"),
         documentsReceived: f.get("documentsReceived") === "on",
+        documentsNotes: get("documentsNotes"),
         id,
         name: get("name"),
         nationalId,
@@ -2132,7 +2134,7 @@ function App({
                     مانده شهریه<b>{money(balance(data, selected))}</b>
                   </span>
                 </div>
-                <p className="muted">{selected.notes}</p>
+                <StudentNotes student={selected} />
                 <InstallmentPanel
                   data={data}
                   student={selected}
@@ -2178,19 +2180,7 @@ function App({
                 {data.transactions
                   .filter((t) => t.studentId === selected.id)
                   .map((t) => (
-                    <div className="price-row" key={t.id}>
-                      <span>
-                        {dateFa(t.date)} · {t.method}
-                      </span>
-                      <b
-                        className={
-                          t.kind === "reversal" ? "negative" : "positive"
-                        }
-                      >
-                        {t.kind === "reversal" ? "برگشت: " : ""}
-                        {money(t.amount)}
-                      </b>
-                    </div>
+                    <StudentPaymentEntry key={t.id} transaction={t} />
                   ))}
                 <details className="compact-history">
                   <summary>
@@ -2324,8 +2314,15 @@ function App({
                           مدارک تحویل شده است
                         </label>
                       </Field>
-                      <Field label="توضیحات">
-                        {input("notes", "text", false)}
+                      <Field label="توضیحات مدارک">
+                        <textarea
+                          name="documentsNotes"
+                          rows={3}
+                          placeholder="مثلاً عکس پرسنلی تحویل نشده؛ زمان تحویل ..."
+                        />
+                      </Field>
+                      <Field label="توضیحات هنرجو">
+                        <textarea name="notes" rows={3} />
                       </Field>
                     </>
                   )}

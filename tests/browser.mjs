@@ -110,6 +110,10 @@ const chooseDate = async (name, iso) => {
   await picker.getByRole("button", { name: label, exact: true }).click();
 };
 await page.locator('[name="fatherName"]').fill("پدر نمونه");
+await page.locator('[name="notes"]').fill("توضیحات هنرجوی آزمایشی");
+await page
+  .locator('[name="documentsNotes"]')
+  .fill("عکس پرسنلی هنوز تحویل نشده");
 await page.locator('[name="documentsReceived"]').check();
 await page.locator('[name="plan"]').selectOption("cash");
 if (!(await page.locator('[name="installments"]').isDisabled()))
@@ -151,6 +155,7 @@ await page
 await page.getByText("هنرجوی آزمایشی", { exact: true }).click();
 await page.getByRole("button", { name: "ثبت پرداخت جدید" }).click();
 await page.locator('[name="amount"]').fill("1000000");
+await page.locator('[name="note"]').fill("شماره پیگیری آزمایشی ۱۲۳۴");
 await page.getByRole("button", { name: "ثبت و ذخیره" }).click();
 await page
   .locator(".sidebar nav button")
@@ -277,6 +282,18 @@ const income = (d) =>
   );
 await navigate("هنرجویان");
 await page.getByText("هنرجوی آزمایشی", { exact: true }).click();
+await page
+  .locator(".student-notes")
+  .getByText("توضیحات هنرجوی آزمایشی", { exact: true })
+  .waitFor();
+await page
+  .locator(".student-notes")
+  .getByText("عکس پرسنلی هنوز تحویل نشده", { exact: true })
+  .waitFor();
+await page
+  .locator(".student-payment-entry")
+  .getByText("شماره پیگیری آزمایشی ۱۲۳۴", { exact: false })
+  .waitFor();
 const beforeInstallment = await snapshot();
 const testStudent = beforeInstallment.students.find(
   (s) => s.name === "هنرجوی آزمایشی",

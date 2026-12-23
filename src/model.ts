@@ -7,6 +7,7 @@ export type Student = {
   discount?: number;
   originalTuition?: number;
   documentsReceived?: boolean;
+  documentsNotes?: string;
   deleted?: boolean;
   installments?: Installment[];
   id: string;
@@ -379,6 +380,8 @@ export function validData(x: unknown): x is Data {
           (s.issuancePlace === undefined ||
             typeof s.issuancePlace === "string") &&
           (s.fatherName === undefined || typeof s.fatherName === "string") &&
+          (s.documentsNotes === undefined ||
+            typeof s.documentsNotes === "string") &&
           (s.documentsReceived === undefined ||
             typeof s.documentsReceived === "boolean") &&
           (s.discount === undefined ||

@@ -1177,3 +1177,49 @@ select,
     width: 22mm;
   }
 }
+.student-notes {
+  padding: 16px 18px;
+  margin: 18px 0;
+  border: 1px solid #cbd8c4;
+  background: #edf0e5;
+  border-radius: 12px;
+}
+.student-notes h3 {
+  margin: 10px 0 8px;
+}
+.student-notes p,
+.student-payment-entry p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+  margin: 8px 0;
+}
+.student-payment-entry {
+  padding: 8px 12px;
+  border-bottom: 1px solid #d6ddce;
+}
+.student-payment-entry .price-row {
+  border: 0;
+  margin: 0;
+  padding-bottom: 4px;
+}
+.student-payment-entry p {
+  font-size: 12px;
+  color: #425c47;
+}
+.field textarea {
+  width: 100%;
+  min-height: 82px;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.8;
+  color: #304b32;
+  background: #faf7ef;
+  border: 1px solid #bdcdb2;
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.field textarea:focus {
+  outline: 2px solid #547949;
+  outline-offset: 1px;
+}
